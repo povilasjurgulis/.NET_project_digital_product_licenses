@@ -7,6 +7,21 @@ public class OrderItem
     public decimal PriceAtTheTime { get; private set; }
     public int ProductId { get; private set; }
     public int OrderId { get; private set; }
+    public string ProductName { get; set; } = "";
+    public string PlanName { get; set; } = "Standartinis";
+    public int DownloadLimit { get; set; } = 3;
+    public int? ValidityDays { get; set; }
+    public int CategoryId { get; set; } = 1;
+    public int? CartItemId { get; set; }
+
+    public void Snapshot(Product product)
+    {
+        ProductName = product.Name;
+        PlanName = product.DefaultLicensePlan.Name;
+        DownloadLimit = product.DefaultLicensePlan.DownloadLimit;
+        ValidityDays = product.DefaultLicensePlan.ValidityDays;
+        CategoryId = product.CategoryId;
+    }
     // Order Order ir Product Product yra EF core navigation properties.
     // Jos leidžia iš OrderItem objekto lengvai pasiekti su juo susijusį Order ir Product.
     public Order Order { get; private set; } = null!;

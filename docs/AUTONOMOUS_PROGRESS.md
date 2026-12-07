@@ -1,4 +1,20 @@
-# A bloko tęstinumo žurnalas
+# Projekto tęstinumo žurnalas
+
+## B blokas (promptai 8–13) — užbaigtas
+
+2026-12-08 (Europe/Vilnius). Pradinis Git medis švarus, HEAD 8e1b64b, SDK 10.0.401. Naudotojo patikrinti A ir angliškos UI pakeitimai išsaugoti. B etapai vykdyti nuosekliai be tarpinių leidimų; C nepradėtas, commit / push / merge neatlikti.
+
+**Užbaigta:** DB krepšelis / PricingService / centai / užsakymo kainų, pavadinimų ir plano taisyklių kopijos / idempotentinis checkout; procentiniai ir fiksuoti kuponai su visais filtrais ir atominėmis ribomis; Admin klientų paieška / detalės / blokavimas / rolės ir esamų sesijų patikra; Support pokalbiai / būsenos / vienkartinis DownloadReset; transakciniai DB pranešimai / unread / savininko read; tikrų pirkėjų atsiliepimai / edit / soft delete / moderavimas / vieši vidurkiai. Visi moduliai pasiekiami per anglų CreatorVault UI; tiesioginis My Library Download ZIP ir Draft → Publish išsaugoti. Krepšelio mokėjimas pašalina tik užfiksuotų įrašų ID, o ištuštėjusiam krepšeliui pašalina tą patį kuponą; vėliau įdėti produktai / kitas kuponas ir payment replay jų nekeičia.
+
+**Patikros:** įprastas Web build 0 klaidų / įspėjimų; visas rinkinys 114/114 (88 išsaugoti + 26 nauji), 0 skipped. Po paskutinės kupono išvalymo taisyklės pataisos visas rinkinys vėl 114/114, build 0 klaidų / įspėjimų. Tikros laikinos SQLite / privačios saugyklos / netikros paskyros. Checkout / coupon last use / Admin role / support reset / download kvotos ir bilieto konkurencija, rollback ir svetimi ID / CSRF patikrinti. Ekrano formų URL ir Admin klientų query klaidos, aptiktos Edge, sutvarkytos su HTTP regresijomis. Model pending changes nėra; git diff --check klaidų nėra. Runtime MVC inventorius 92 (B +40, įskaitant Home / HEAD; ne visų 92 planuotų punktų pažadas).
+
+**Naršyklė:** galutinis check.mjs išvedė BLOCK_B_BROWSER_OK: du produktai / 20% / 83.20 EUR, dvi licencijos, Library ZIP SHA-256, limitas / istorija, support reply / approve reset / kitas ZIP, notifications / read, review moderation, esamos sesijos block / unblock, savininkas, desktop / mobile / keyboard. Mobilus Account Enter → ArrowDown → Enter atidaro Notifications po pilno meniu išsiskleidimo. JS klaidų nėra, 390 px nauji puslapiai neperpildo, nuotraukos peržiūrėtos. Scenarijai ir nuotraukos `%TEMP%\CreatorVault-block-b-browser-3d14f1ebcb89483cac67dcf49f07f5e2`. Visi testiniai serveriai sustabdyti.
+
+**Schema / duomenys:** penkios naujos AddCartAndMoneySnapshots, AddCoupons, AddSupport, AddNotifications, AddReviews migracijos pritaikytos vietinei DB po nuoseklios SQLite backup API kopijos `%TEMP%\LicenseManager.Practice-backups\before-block-b-20261207T225223Z.db`. Prieš taikymą susijusio Web serverio nebuvo; naudotojo procesų stabdyti neprireikė. Integrity / FK kopijoje ir po migravimo sėkmingi; visų 17 ankstesnių lentelių senų stulpelių / eilučių kontrolinės sumos sutampa (kainos palygintos centais). Model pending changes nėra. Senos migracijos / įkelti ZIP / DataProtection raktai neliesti. Tik nauja netaikyta Notifications migracija buvo perkurta taisant jos pavadinimą, kaip užfiksuota tarpiniame žurnale.
+
+**Ribos:** jūsų asmeninės paskyros automatikoje nenaudotos; production / proxy / multi-instance nebandyti. Mokėjimas imituotas, kvota skaičiuoja perdavimo pradžias. Ankstesni pavadinimai negali būti atkurti istoriškai, kai A jų nekopijavo; backfill naudoja migracijos metu esamą pavadinimą, ateities užsakymai saugo kopijas. C API / raktai / reports / demo seed nepradėti. Išsamūs failai, komandos, matavimas ir rankinė naršyklės patikra — [STATUS](STATUS.md).
+
+**Aktyvus žingsnis:** nėra; B įgyvendinimas ir patikros užbaigti. **Kitas žingsnis:** naudotojo rankinė B peržiūra / jo pasirinktas commit. C nepradėti be atskiro pavedimo. Toliau pateikiami ankstesni įrašai yra istorija, ne dabartinės užduoties aktyvūs nurodymai.
 
 ## UI ir My Library atnaujinimas prieš B bloką — užbaigtas
 
@@ -61,3 +77,33 @@ Neatlikta naudotojo asmeninė patikra su jo vietinėmis paskyromis, produkcinis 
 Filesystem ir DB neturi bendros ACID; proceso nutrūkimas gali palikti failą be DB įrašo. Nutrauktas jau pradėtas perdavimas kvotos automatiškai negrąžina. Ilgai užrakinta DB gali neleisti įrašyti net Busy istorijos; tada saugus įspėjimas be raktų. Bilietų / istorijos automatinio valymo ir savitarnos pagalbos modulių nepridėta.
 
 Kitas veiksmas: naudotojo peržiūra ir naršyklės žingsniai STATUS, tada naudotojo commit. Kito bloko nepradėti be atskiros užduoties.
+
+### B8 užbaigta — 2026-12-08
+
+DB krepšelis, bendra PricingService, EUR centų konversija, užsakymo pavadinimo / kainos / plano kopijos ir checkout raktas įgyvendinti. Web build 0 klaidų / įspėjimų; 93/93 testai. actual-endpoints eksportuotas. AddCartAndMoneySnapshots su peržiūrėtu SQL dar nepritaikyta vietinei DB. Aktyvus kitas žingsnis: kuponai ir atominis panaudojimas. Naujausios žinios turi pirmenybę prieš pradžios įrašą.
+
+### B9 užbaigta — 2026-12-08
+
+Kuponų Admin formos / auditas ir krepšelio taikymas prijungti. Procentiniai / fiksuoti centai, datos, min suma, produkto / kategorijos, globalios / kliento ribos; Pending pasiūlymas tikrinamas dar kartą. SQLite mokėjimas serializuoja kuponą / licencijas / būseną / krepšelį. Build 0 klaidų / įspėjimų; 97/97 testai, paskutinio kupono race ir rollback patikrinti. Centų migracijos testas išsaugo pakeistas seed / eilutės kainas. AddCoupons vietinei DB dar netaikyta; inventorius eksportuotas. Aktyvu: klientai / rolės / esamų sesijų blokavimas.
+
+### B10 užbaigta — 2026-12-08
+
+Admin klientų paieška / puslapiuojamos detalės, audituoti lock / unlock / Admin-Client rolės veiksmai. Identity išlaikyta; kiekvienos cookie užklausos ir download / mokėjimo paslaugų aktyvumo patikra. SQLite transakcija saugo paskutinį aktyvų Admin ir savos prieigos draudimą. Build sėkmingas; 100/100 testai, esamos sesijos blokavimas ir dviejų Admin lygiagretus demotion patikrinti. Naujos schemos nereikėjo; inventorius eksportuotas. Aktyvu: Support ir vienkartiniai DownloadReset sprendimai.
+
+### B11 užbaigta — 2026-12-08
+
+Support pokalbiai / filtrai / pranešimų puslapiavimas, General ir DownloadReset, savininkas ir Admin eilė / atsakymai / būsenos prijungti. Unikalus laukiantis reset prašymas licencijai; sprendimas, bendros LicenseAdminService reset ir abu auditai vienoje transakcijoje. Lygiagretus approval, replay po naujo panaudojimo ir audit rollback patikrinti. Visas rinkinys: 102 sėkmingi, 1 testo klaida dėl svetimos CSRF formos; testo token pataisytas į teisingo naudotojo. Tikslinis Support + inventoriaus pakartojimas 4/4 sėkmingas; Web build 0 klaidų / įspėjimų. AddSupport vietinei DB dar netaikyta. Aktyvu: DB pranešimai ir tikrų įvykių prijungimas.
+
+### B12 užbaigta — 2026-12-08
+
+DB pranešimai, unread navigacija, savininko read / read-all, įvykių deduplikavimas ir realūs mokėjimo / publish / licencijos / support įvykiai prijungti. Pranešimų metodas nesaugo anksti, rollback patikrintas. Pirma patikra aptiko vienaskaitos EF lentelės ir publikavimo SQL neatitikimą; tik nauja netaikyta Notifications migracija perkurta su aiškiu DbSet pavadinimu. Taikytos senos migracijos neliestos. Web build 0 klaidų / įspėjimų; visas rinkinys 106/106, inventorius eksportuotas. AddNotifications vietinei DB dar netaikyta. Aktyvu: pirkėjų atsiliepimai / moderavimas.
+
+### B13 įgyvendinta — 2026-12-08
+
+Tik apmokėtų Purchase pirkėjų atsiliepimai, viena aktyvi DB eilutė klientui / produktui, savas edit / soft delete, Pending po redagavimo, Admin approve / reject su priežastimi ir auditu. Viešas vidurkis / kiekis tik Approved ir nepašalinti. Build 0 klaidų / įspėjimų; 109/109 visas rinkinys. AddReviews vietinei DB dar netaikyta; inventorius eksportuotas. Aktyvu: galutinė B regresija, naršyklė, patikrinta backup / migracijos. Smulkūs UI help / netinkamo checkout rakto validacijos patobulinimai po 109 testų bus įtraukti į galutinę patikrą. C nepradėtas.
+
+### Galutinė B patikra — vyksta
+
+113/113 regresijos praėjo po papildomų checkout race / kliento kupono ribos / reset rejection / pranešimų įvykių testų. Edge aptiktos Create GET/POST URL generavimo klaidos pataisytos kuponui ir Support; pridėtos form action regresijos. Naršyklė jau pasiekė pirkimą su kuponu, du ZIP, reset, pranešimus ir atsiliepimo patvirtinimą; visas scenarijus dar neįskaitytas, nes testinis page.goto sustojo ties tyčiniu svetimo objekto 404 (taisomas testas).
+
+Prieš vietinę migraciją LicenseManager.Web proceso nerasta; susijęs serveris neveikia. Nuosekli SQLite backup API kopija %TEMP%\LicenseManager.Practice-backups\before-block-b-20261207T225223Z.db, integrity_check ir foreign_key_check sėkmingi, 17 esamų lentelių stulpelių / eilučių kontrolinės sumos išsaugotos už Git ribų. Aktyvu: pritaikyti penkias naujas migracijas ir palyginti duomenis.

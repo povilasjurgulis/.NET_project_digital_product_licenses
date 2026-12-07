@@ -35,7 +35,7 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
         ValidateReason(form.Reason);
         await using var tx=await db.Database.BeginTransactionAsync();
         var license=await db.Licenses.SingleOrDefaultAsync(x=>x.LicenseId==id) ?? throw new BusinessException("License not found.");
-        Apply(license,action,form);
+        await ApplyAsync(license,action,form);
         await db.SaveChangesAsync();await tx.CommitAsync();
     }
     public async Task BulkAsync(BulkLicenseForm form)
@@ -46,7 +46,7 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
         await using var tx=await db.Database.BeginTransactionAsync();
         var licenses=await db.Licenses.Where(x=>form.Ids.Contains(x.LicenseId)).ToListAsync();
         if(licenses.Count!=form.Ids.Length) throw new BusinessException("Some licenses were not found. No changes were made.");
-        foreach(var license in licenses) Apply(license,form.Action,new() {Reason=form.Reason});
+        foreach(var license in licenses) await ApplyAsync(license,form.Action,new() {Reason=form.Reason});
         await db.SaveChangesAsync();await tx.CommitAsync();
     }
     public async Task<int> GrantAsync(GrantLicenseForm form)
@@ -59,7 +59,7 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
             ?? throw new BusinessException("Product not found.");
         if(product.DefaultLicensePlan.IsArchived) throw new BusinessException("Select an active plan for this product first.");
         var order=new Order(user.Id,OrderOrigin.AdminGrant);
-        var item=new OrderItem(product.Id,0m);order.AddItem(item);order.MarkAsPaid();db.Orders.Add(order);
+        var item=new OrderItem(product.Id,0m);item.Snapshot(product);order.AddItem(item);order.MarkAsPaid();db.Orders.Add(order);
         await db.SaveChangesAsync();
         var license=new License(item,product.DefaultLicensePlan,clock.GetUtcNow().UtcDateTime);db.Licenses.Add(license);
         await db.SaveChangesAsync();
@@ -67,7 +67,7 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
         audit.Record("Order.AdminGrant","Order",order.OrderId.ToString(),form.Reason,"",$"Client={user.Id}; Product={product.Id}; Price=0; License={license.LicenseId}");
         await db.SaveChangesAsync();await tx.CommitAsync();return license.LicenseId;
     }
-    private void Apply(License license,string action,LicenseChangeForm form)
+    private async Task ApplyAsync(License license,string action,LicenseChangeForm form)
     {
         string before=Summary(license);
         switch(action)
@@ -82,6 +82,17 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
             default:throw new BusinessException("Unknown license action.");
         }
         audit.Record("License."+action,"License",license.LicenseId.ToString(),form.Reason,before,Summary(license));
+        string client = await db.OrderItems.Where(x=>x.OrderItemId==license.OrderItemId).Select(x=>x.Order.ClientId).SingleAsync();
+        string title = action=="Reset" ? "Download counter reset" : action=="Suspend" ? "License suspended" : action=="Activate" ? "License activated" : "License updated";
+        await new NotificationService(db,clock).QueueAsync(client,$"license:{license.LicenseId}:{license.Revision}",title,"View the current license details.",$"/Licenses/Details/{license.LicenseId}");
+    }
+    // The caller owns the transaction: request decision and counter reset commit together.
+    public async Task ResetWithinTransactionAsync(int id, string reason)
+    {
+        if (db.Database.CurrentTransaction is null) throw new InvalidOperationException("A transaction is required.");
+        ValidateReason(reason);
+        var license = await db.Licenses.SingleOrDefaultAsync(x => x.LicenseId == id) ?? throw new BusinessException("License not found.");
+        await ApplyAsync(license, "Reset", new LicenseChangeForm { Reason = reason });
     }
     private static void ValidateReason(string reason)
     {

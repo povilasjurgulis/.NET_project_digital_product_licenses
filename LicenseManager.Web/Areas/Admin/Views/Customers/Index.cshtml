@@ -1,0 +1,7 @@
+@model LicenseManager.Web.Services.CustomerList
+@{ ViewData["Title"]="Customers"; }
+<h1>Customers</h1><form method="get" class="compact-filters"><div><label for="q">Email or account ID</label><input id="q" name="q" maxlength="100" value="@Model.Query.Q" class="form-control" /></div><button class="btn btn-primary">Search</button></form>
+<div class="surface table-responsive"><table class="table"><thead><tr><th>Customer</th><th>Role</th><th>Status</th></tr></thead><tbody>
+@foreach (var u in Model.Items) { <tr><td><a asp-action="Details" asp-route-id="@u.Id">@u.Email</a></td><td>@(u.IsAdmin?"Admin":"Client")</td><td>@(u.LockoutEnd>DateTimeOffset.UtcNow?"Blocked":"Active")</td></tr> }
+</tbody></table>@if(Model.Items.Count==0) { <p class="empty-state">No customers found.</p> }</div>
+@if(Model.Query.Page>1 || Model.HasNext) { <nav class="pagination-bar" aria-label="Customer pages">@if(Model.Query.Page>1) { <a asp-route-q="@Model.Query.Q" asp-route-page="@(Model.Query.Page-1)">Previous</a> }<span>Page @Model.Query.Page</span>@if(Model.HasNext) { <a asp-route-q="@Model.Query.Q" asp-route-page="@(Model.Query.Page+1)">Next</a> }</nav> }

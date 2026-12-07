@@ -14,6 +14,6 @@
 <p>@product.Compatibility</p>
 <p class="form-text">Plugins: @(string.IsNullOrEmpty(product.RequiredPlugins) ? "None required" : product.RequiredPlugins)</p>
 <div class="d-flex justify-content-between align-items-center gap-2"><strong>@product.Price.ToString("N2") EUR</strong><a asp-controller="Orders" asp-action="Checkout" asp-route-productId="@product.Id" class="btn btn-primary">Buy now</a></div>
-</article>
+<form asp-controller="Cart" asp-action="Add" method="post"><input type="hidden" name="productId" value="@product.Id" /><button class="btn btn-outline-primary">Add to cart</button></form></article>
 }
 </div><partial name="_CatalogPagination" model="Model" />

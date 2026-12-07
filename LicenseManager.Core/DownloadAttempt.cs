@@ -1,7 +1,7 @@
 public enum DownloadResult
 {
     TransferStarted, Suspended, Expired, LimitReached, MissingFile,
-    InvalidTicket, InvalidLicense, ReleaseUnavailable, Busy
+    InvalidTicket, InvalidLicense, ReleaseUnavailable, Busy, AccountUnavailable
 }
 
 public class DownloadAttempt

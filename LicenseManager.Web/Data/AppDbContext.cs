@@ -23,6 +23,9 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     public DbSet<LicensePlan> LicensePlans => Set<LicensePlan>();
     public DbSet<DownloadTicket> DownloadTickets => Set<DownloadTicket>();
     public DbSet<DownloadAttempt> DownloadAttempts => Set<DownloadAttempt>();
+    public DbSet<CartItem> CartItems => Set<CartItem>();
+    public DbSet<CartState> CartStates => Set<CartState>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -34,6 +37,46 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<Review>().HasIndex(x=>new{x.ClientId,x.ProductId}).IsUnique().HasFilter("\"IsDeleted\" = 0");
+        modelBuilder.Entity<Review>().Property(x=>x.Revision).IsConcurrencyToken();
+        modelBuilder.Entity<Review>().Property(x=>x.Text).HasMaxLength(2000);
+        modelBuilder.Entity<Review>().HasOne<IdentityUser>().WithMany().HasForeignKey(x=>x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Review>().HasOne(x=>x.Product).WithMany().HasForeignKey(x=>x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Notification>().HasIndex(x=>new{x.ClientId,x.EventKey}).IsUnique();
+        modelBuilder.Entity<Notification>().HasIndex(x=>new{x.ClientId,x.ReadAtUtc,x.Id});
+        modelBuilder.Entity<Notification>().HasOne<IdentityUser>().WithMany().HasForeignKey(x=>x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Notification>().Property(x=>x.EventKey).HasMaxLength(150);
+        modelBuilder.Entity<SupportTicket>().Property(x => x.Revision).IsConcurrencyToken();
+        modelBuilder.Entity<SupportTicket>().Property(x => x.Subject).HasMaxLength(150);
+        modelBuilder.Entity<SupportTicket>().HasIndex(x => new { x.ClientId, x.UpdatedAtUtc });
+        modelBuilder.Entity<SupportTicket>().HasIndex(x => x.LicenseId).IsUnique().HasFilter("\"Kind\" = 1 AND \"Decision\" = 0");
+        modelBuilder.Entity<SupportTicket>().HasOne<IdentityUser>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<SupportTicket>().HasOne(x => x.License).WithMany().HasForeignKey(x => x.LicenseId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<SupportMessage>().Property(x => x.Text).HasMaxLength(2000);
+        modelBuilder.Entity<SupportMessage>().HasIndex(x => new { x.SupportTicketId, x.Id });
+        modelBuilder.Entity<SupportMessage>().HasOne<SupportTicket>().WithMany().HasForeignKey(x => x.SupportTicketId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<SupportMessage>().HasOne<IdentityUser>().WithMany().HasForeignKey(x => x.AuthorId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Coupon>().HasIndex(x => x.Code).IsUnique();
+        modelBuilder.Entity<Coupon>().Property(x => x.Code).HasMaxLength(40);
+        modelBuilder.Entity<Coupon>().Property(x => x.Value).HasConversion(x => Money.Cents(x), x => Money.Euros(x));
+        modelBuilder.Entity<Coupon>().Property(x => x.MinimumTotal).HasConversion(x => Money.Cents(x), x => Money.Euros(x));
+        modelBuilder.Entity<Coupon>().HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Coupon>().HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CouponRedemption>().HasIndex(x => x.OrderId).IsUnique();
+        modelBuilder.Entity<CouponRedemption>().HasIndex(x => new { x.CouponId, x.ClientId });
+        modelBuilder.Entity<CouponRedemption>().HasOne<Coupon>().WithMany().HasForeignKey(x => x.CouponId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CouponRedemption>().HasOne<Order>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CouponRedemption>().HasOne<IdentityUser>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Product>().Property(x => x.Price).HasConversion(x => Money.Cents(x), x => Money.Euros(x));
+        modelBuilder.Entity<OrderItem>().Property(x => x.PriceAtTheTime).HasConversion(x => Money.Cents(x), x => Money.Euros(x));
+        modelBuilder.Entity<Order>().Property(x => x.Discount).HasConversion(x => Money.Cents(x), x => Money.Euros(x));
+        modelBuilder.Entity<Order>().HasIndex(x => new { x.ClientId, x.CheckoutKey }).IsUnique();
+        modelBuilder.Entity<Order>().Property(x => x.CheckoutKey).HasMaxLength(32);
+        modelBuilder.Entity<CartItem>().HasIndex(x => new { x.ClientId, x.ProductId }).IsUnique();
+        modelBuilder.Entity<CartItem>().HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CartItem>().HasOne<IdentityUser>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CartState>().HasKey(x => x.ClientId);
+        modelBuilder.Entity<CartState>().HasOne<IdentityUser>().WithOne().HasForeignKey<CartState>(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<DownloadTicket>().HasIndex(x=>x.TokenHash).IsUnique();
         modelBuilder.Entity<DownloadTicket>().HasOne(x=>x.License).WithMany().HasForeignKey(x=>x.LicenseId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<DownloadTicket>().HasOne(x=>x.ProductRelease).WithMany().HasForeignKey(x=>x.ProductReleaseId).OnDelete(DeleteBehavior.Restrict);

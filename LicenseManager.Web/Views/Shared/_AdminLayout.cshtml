@@ -9,10 +9,10 @@
 <p class="nav-group-label">Catalog</p>
 <a class="@(Active("Products") ? "active" : "")" aria-current="@(Active("Products") ? "page" : null)" asp-area="Admin" asp-controller="Products" asp-action="Index">Products &amp; releases</a>
 <a class="@(Active("Categories") ? "active" : "")" aria-current="@(Active("Categories") ? "page" : null)" asp-area="Admin" asp-controller="Categories" asp-action="Index">Categories</a>
-<p class="nav-group-label">Access</p>
+<a class="@(Active("Coupons") ? "active" : "")" aria-current="@(Active("Coupons") ? "page" : null)" asp-area="Admin" asp-controller="Coupons" asp-action="Index">Coupons</a><p class="nav-group-label">Access</p>
 <a class="@(Active("LicensePlans") ? "active" : "")" aria-current="@(Active("LicensePlans") ? "page" : null)" asp-area="Admin" asp-controller="LicensePlans" asp-action="Index">License plans</a>
 <a class="@(Active("Licenses") ? "active" : "")" aria-current="@(Active("Licenses") ? "page" : null)" asp-area="Admin" asp-controller="Licenses" asp-action="Index">Licenses</a>
-<p class="nav-group-label">Activity</p>
+<a class="@(Active("Customers") ? "active" : "")" aria-current="@(Active("Customers") ? "page" : null)" asp-area="Admin" asp-controller="Customers" asp-action="Index">Customers</a><p class="nav-group-label">Customer care</p><a class="@(Active("Support") ? "active" : "")" aria-current="@(Active("Support") ? "page" : null)" asp-area="Admin" asp-controller="Support" asp-action="Index">Support</a><a class="@(Active("Reviews") ? "active" : "")" aria-current="@(Active("Reviews") ? "page" : null)" asp-area="Admin" asp-controller="Reviews" asp-action="Index">Review moderation</a><p class="nav-group-label">Activity</p>
 <a class="@(Active("Downloads") ? "active" : "")" aria-current="@(Active("Downloads") ? "page" : null)" asp-area="Admin" asp-controller="Downloads" asp-action="Index">Download History</a>
 <a class="@(Active("Audit") ? "active" : "")" aria-current="@(Active("Audit") ? "page" : null)" asp-area="Admin" asp-controller="Audit" asp-action="Index">Audit log</a>
 </aside>

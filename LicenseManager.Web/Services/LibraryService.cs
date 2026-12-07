@@ -41,7 +41,8 @@ public class LibraryService(IPurchaseService purchases, AppDbContext db, Release
                 DownloadResult.LimitReached => "Limit reached", DownloadResult.InvalidLicense => "Unavailable", _ => "Active"
             };
             license.Download = new DownloadAvailability(release, Math.Max(0, license.DownloadLimit - license.DownloadCount), status,
-                failure.HasValue ? DownloadMessages.Describe(failure.Value) : release is null ? "No published release yet." : null);
+                failure.HasValue ? DownloadMessages.Describe(failure.Value) : release is null ? "No published release yet." : null,
+                failure == DownloadResult.LimitReached && license.DownloadLimit > 0);
         }
     }
 }

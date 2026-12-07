@@ -8,7 +8,8 @@ else { <partial name="_PaymentNotice" /> }
 @if (TempData["PurchaseMessage"] is string message) { <p class="alert alert-info" role="status">@message</p> }
 <div class="surface table-responsive"><table class="table"><thead><tr><th>Product</th><th class="text-end">Price (EUR)</th></tr></thead><tbody>
 @foreach (var item in Model.Items) { <tr><td>@item.ProductName</td><td class="text-end">@item.Price.ToString("N2")</td></tr> }
-</tbody><tfoot><tr><th>Total</th><td class="text-end"><strong>@Model.Total.ToString("N2") EUR</strong></td></tr></tfoot></table></div>
+</tbody><tfoot>@if (Model.Discount > 0) { <tr><th>Discount (@Model.CouponCode)</th><td class="text-end">−@Model.Discount.ToString("N2")</td></tr> }<tr><th>Total</th><td class="text-end"><strong>@Model.Total.ToString("N2") EUR</strong></td></tr></tfoot></table></div>
+<details class="technical-details"><summary>License terms at checkout</summary>@foreach(var item in Model.Items) { <p>@item.ProductName · @item.PlanName · @item.DownloadLimit transfer starts · @(item.ValidityDays.HasValue?$"{item.ValidityDays} days from issue":"No expiry")</p> }</details>
 @if (Model.PaymentStatus == OrderPaymentStatus.Pending)
 {
 <div class="action-row mt-3">

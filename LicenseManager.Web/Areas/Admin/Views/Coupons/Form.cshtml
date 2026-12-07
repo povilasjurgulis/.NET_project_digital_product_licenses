@@ -1,0 +1,17 @@
+@model CouponForm
+@{ int? id = ViewData["CouponId"] as int?; ViewData["Title"] = id.HasValue ? "Edit coupon" : "New coupon"; }
+<a asp-action="Index" class="back-link">Back to Coupons</a><h1>@ViewData["Title"]</h1>
+<form asp-action="@(id.HasValue ? "Edit" : "Create")" asp-route-id="@id" method="post" class="surface">
+<div asp-validation-summary="All" class="text-danger"></div><div class="row g-3">
+<div class="col-md-6"><label asp-for="Code">Code</label><input asp-for="Code" class="form-control" /></div>
+<div class="col-md-3"><label asp-for="Kind">Discount type</label><select asp-for="Kind" asp-items="Html.GetEnumSelectList<CouponKind>()" class="form-select"></select></div>
+<div class="col-md-3"><label asp-for="Value">Value (% or EUR)</label><input asp-for="Value" class="form-control" /></div>
+<div class="col-md-6"><label asp-for="StartsAtUtc">Starts at (UTC, optional)</label><input asp-for="StartsAtUtc" class="form-control" /></div>
+<div class="col-md-6"><label asp-for="EndsAtUtc">Ends at (UTC, optional)</label><input asp-for="EndsAtUtc" class="form-control" /></div>
+<div class="col-md-4"><label asp-for="MinimumTotal">Minimum total (EUR)</label><input asp-for="MinimumTotal" class="form-control" /></div>
+<div class="col-md-4"><label asp-for="GlobalLimit">Global usage limit</label><input asp-for="GlobalLimit" class="form-control" /></div>
+<div class="col-md-4"><label asp-for="PerClientLimit">Per-customer usage limit</label><input asp-for="PerClientLimit" class="form-control" /></div>
+<div class="col-md-6"><label asp-for="ProductId">Product ID (optional)</label><input asp-for="ProductId" class="form-control" /></div>
+<div class="col-md-6"><label asp-for="CategoryId">Category ID (optional)</label><input asp-for="CategoryId" class="form-control" /></div>
+<div class="col-12"><label asp-for="Reason">Reason</label><input asp-for="Reason" class="form-control" /></div></div>
+<button class="btn btn-primary mt-3">Save coupon</button></form>

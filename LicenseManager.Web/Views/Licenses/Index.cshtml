@@ -26,7 +26,7 @@ else
 <a asp-action="Details" asp-route-id="@license.LicenseId">License details</a>
 <a asp-controller="Orders" asp-action="Details" asp-route-id="@license.OrderId">Order details</a>
 <a asp-action="Details" asp-route-id="@license.LicenseId" asp-fragment="versions">View versions</a>
-</nav></div>
+@if(license.Download.CanRequestReset) { <a asp-controller="Support" asp-action="New" asp-route-licenseId="@license.LicenseId" asp-route-kind="DownloadReset">Request download reset</a> } else { <a asp-controller="Support" asp-action="New" asp-route-licenseId="@license.LicenseId">Get help</a> }</nav></div>
 <form class="library-download" asp-controller="Downloads" asp-action="Issue" asp-route-id="@license.LicenseId" method="post">
 <input type="hidden" name="fromLibrary" value="true" />
 <button type="submit" class="btn btn-primary" disabled="@(!license.Download.CanDownload)" aria-label="Download ZIP for @license.ProductName">Download ZIP</button>

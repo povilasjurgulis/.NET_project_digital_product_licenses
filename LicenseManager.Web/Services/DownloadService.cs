@@ -21,6 +21,7 @@ public class DownloadService(AppDbContext db, IFileStorage storage, TimeProvider
     {
         await using var tx=await db.Database.BeginTransactionAsync();
         DateTime now=clock.GetUtcNow().UtcDateTime;
+        if (!await new AccountAccess(db, clock).IsActiveAsync(client)) { await RejectAsync(tx,client,null,null,ip,DownloadResult.AccountUnavailable); return new(null,DownloadResult.AccountUnavailable); }
         var license=await OwnedLicense(client,licenseId).SingleOrDefaultAsync();
         if(license is null) { await RejectAsync(tx,client,null,null,ip,DownloadResult.InvalidLicense);return new(null,DownloadResult.InvalidLicense); }
         var failure=DownloadEligibility.Check(license,now);
@@ -46,6 +47,7 @@ public class DownloadService(AppDbContext db, IFileStorage storage, TimeProvider
             // SQLite pradeda rašymo transakciją prieš skaitymą. Sprendimo nelaiko proceso atminties užraktas.
             await using var tx=await db.Database.BeginTransactionAsync();
             DateTime now=clock.GetUtcNow().UtcDateTime;
+            if (!await new AccountAccess(db, clock).IsActiveAsync(client)) return await RejectAsync(tx,client,null,null,ip,DownloadResult.AccountUnavailable);
             string hash=ValidToken(token) ? Hash(token) : "";
             var ticket=await db.DownloadTickets.AsNoTracking().Include(x=>x.ProductRelease)
                 .Include(x=>x.License).ThenInclude(x=>x.OrderItem).ThenInclude(x=>x.Order)

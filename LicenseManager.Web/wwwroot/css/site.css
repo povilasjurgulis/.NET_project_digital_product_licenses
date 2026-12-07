@@ -87,3 +87,14 @@ h2 { font-size:1.2rem; } h3 { font-size:1.05rem; }
 .editor-form { max-width:760px; }.status-badge { line-height:1.5; }
 @media(max-width:991px) { .navbar-collapse { padding:1rem 0; }.account-menu,.account-links,.admin-entry { margin:.75rem 0 0; }.account-menu .dropdown-menu { position:static; }.navbar-nav { gap:.25rem; } }
 @media(max-width:600px) { .page-content { padding-top:1.25rem; }.library-card { grid-template-columns:64px minmax(0,1fr);gap:1rem;padding:1rem; }.library-cover { width:64px;height:64px;align-self:start; }.library-download { grid-column:1/-1; }.library-download .btn { width:100%; }.download-count .help-label { display:block; }.compact-filters>div,.filter-grid>div { flex:1 1 130px; }.compact-filters>.search-control { flex:1 1 100%;max-width:none; }.admin-sidebar { display:flex;flex-wrap:wrap;gap:.3rem; }.admin-sidebar .nav-group-label,.admin-sidebar .back-to-store { flex-basis:100%;margin-bottom:0; }.admin-sidebar .nav-group-label { margin-top:1rem; }.admin-sidebar a { font-size:.85rem;padding:.5rem .6rem; }.license-summary { display:grid;grid-template-columns:1fr 1fr; }.license-summary>div:last-child { grid-column:1/-1; }.version-row { align-items:start;flex-wrap:wrap; } }
+
+/* Commerce and customer care use the existing compact surfaces. */
+.message-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.action-row input.form-control { min-width: 0; }
+.surface h2, .surface h3 { overflow-wrap: anywhere; }
+.navbar .badge { font-size: .7rem; }
+@media (max-width: 575px) {
+    .action-row > form, .action-row > a { max-width: 100%; }
+    .action-row > form { flex-wrap: wrap; }
+    .checkout-panel { width: 100%; }
+}

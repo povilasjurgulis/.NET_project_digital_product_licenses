@@ -97,3 +97,26 @@ SQLite patikrinta tik skaitymo režimu, neatskleidžiant paskyrų ar licencijų 
 ## D007. Patikros rezultatai aprašomi atskirai
 
 Web build sėkmė ir 41 Core testo sėkmė fiksuojamos kaip atliktos patikros. HTTP paleidimo bandymas agento aplinkoje nepavyko: DPAPI klaidos ir EventLog prieigos klaida, GET `/` negavo atsakymo. Nepradėtas nesusijęs Windows aplinkos ar raktų taisymas, nepaslėptos klaidos išjungiant logavimą ir nepaskelbta naršyklės patikra sėkminga. Prieš promptą 1 naudotojas turi patvirtinti paleidimą savo terminale; jei problema pasikartoja, atskiras remonto etapas turi nustatyti jos priežastį, išsaugant DB ir raktus.
+
+## D018. B bloko nuoseklūs etapai, EUR centai ir užsakymo kopijos
+
+2026-12-08. Naudotojas patvirtino UI ir pavedė visą B (8–13), C nepradėti. Pradinis Git medis švarus, 8e1b64b. Naujas DB krepšelis neturi quantity; unikalus klientas / produktas ir iki 100 įrašų. Išlikęs Buy now naudoja tą pačią PricingService kaip krepšelis. Decimal viešasis Product.Price / OrderItem.PriceAtTheTime kontraktas išlaikytas, vienintelė DB reikšmė dabar INTEGER centais per EF konverterį (AwayFromZero). Senos TEXT kainos migruojamos; generuoti seed UpdateData pašalinti, kad nepakeistų naudotojo kainų. SQL peržiūrėtas ir migracijos iš senos DB testas išsaugo 12.34 / 7.89. Senų pavadinimų kopijų atkurti neįmanoma: backfill naudoja migracijos metu esamą pavadinimą, išduotos licencijos taisykles ir plano galiojimą; ateities užsakymai viską kopijuoja checkout metu.
+
+Kliento / checkout GUID rakto unikalumas užtikrintas DB ir SQLite immediate transakcija; kartojimas grąžina tą patį order. Mokėjimas šalina tik order užfiksuotų CartItem ID įrašus. Naujos įdėtos prekės ir vėlesni apmokėjimo pakartojimai jų netrina.
+
+## D019. Kupono pasiūlymas, mokėjimo transakcija ir aktyvi paskyra
+
+Pending turi nuolaidos / taisyklių kopiją; naudojimas registruojamas tik mokėjime. Mokėjimo metu tikrinamos dabartinės datos / aktyvumas / ribos ir kopijos sutapimas, naudojant priimtas eilučių kainas. Pasikeitęs pasiūlymas lieka Pending, UI prašo atšaukti ir peržiūrėti checkout, sumos tyliai nekeičia. Sumažinimas neviršija tinkamų produktų sumos, procentinė nuolaida apvalinama iki cento. Globalus ir kliento limitas, redemption, order, licencijos bei krepšelis toje pačioje SQLite rašymo transakcijoje. Ankstesnė SaveChanges užtvara testuose pakeista vienalaikio starto užtvara: SQLite dabar serializuoja iki skaitymo, o nepriklausomų kontekstų pay/pay ir pay/cancel regresijos išlaikytos.
+
+Identity LockoutEnd ir UserManager / RoleManager naudojami paskyroms valdyti. Cookie principal tikrinamas kiekvienoje užklausoje, rolės atnaujinamos; blokavimas tikrinamas ir atsisiuntimo / mokėjimo paslaugose. Jokio naujo slaptažodžių mechanizmo. SQLite transakcija apsaugo nuo dviejų lygiagrečių paskutinio aktyvaus Admin pašalinimų; sau neleisti užblokuoti / pašalinti Admin. API raktų dar nėra (C apimtis); jiems būtina naudoti tą pačią AccountAccess.
+
+## D020. Vienkartinis pagalbos reset ir transakciniai pranešimai
+
+Support tekstai tik paprastas koduojamas tekstas, be priedų. Sąrašai / žinutės ribojami ir puslapiuojami. Unikalus filtruotas LicenseId indeksas leidžia tik vieną laukiantį DownloadReset; uždarius kliento prašymą jis atmetamas. Uždaryti pokalbiai neatidaromi iš naujo. Atstatymas reikalauja aktyvios nepasibaigusios licencijos su pasiektu teigiamu limitu; sprendimas nesuteikia aktyvumo ar naujo galiojimo. Admin approve naudoja bendrą LicenseAdminService metodą, kuris reikalauja išorinės transakcijos ir pats neišsaugo. Pending → sprendimas, reset, auditai atominiu būdu; jau nuspręsto prašymo kartojimas nieko nekeičia.
+
+NotificationService.QueueAsync tik prideda DbContext įrašą. SaveChanges / commit priklauso verslo veiksmui. Unikalus recipient / event raktas ir savininko read užklausos saugo nuo dublių ir svetimo skaitymo. Release pranešimas visiems skirtingiems savininkams įrašomas SQL vienoje publikavimo transakcijoje; nėra visos auditorijos materializavimo. Mokėjimas, licencijos pakeitimai, Admin atsakymas ir reset sprendimas generuoja tikrus DB pranešimus. Nuorodos tik vietinės, jų tiksliniai endpointai toliau tikrina savininką.
+## D021. Pirkėjų atsiliepimai ir B užbaigimo įrodymai
+
+2026-12-08. Atsiliepimą leidžia tik apmokėtas Purchase OrderItem; AdminGrant nepakanka. Filtruotas unikalus indeksas klientui / produktui, soft delete, Pending po redagavimo, tik patvirtinti nepašalinti viešame kiekyje / vidurkyje. Moderatorius keičia būseną su priežastimi bei auditu, ne kliento tekstą. Tekstas Razor koduojamas; autoriaus asmeniniai duomenys viešai nerodomi.
+
+B patikrintas 114 SQLite / HTTP testų, native Edge pilnu kelių produktų / kupono / ZIP / reset / notifications / review scenarijumi ir mobiliu klaviatūros valdymu. Runtime inventorius 92 turi Home ir HEAD, todėl sutapimas su 92 punktų planu nereiškia viso plano užbaigimo. C nepradėtas. Penkios naujos migracijos pritaikytos po verified backup; senų 17 lentelių duomenų kontrolinės sumos sutapo, pinigai palyginti centais. Pilnos komandos / laikinos kopijos adresas / ribos STATUS.

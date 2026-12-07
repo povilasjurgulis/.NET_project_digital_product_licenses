@@ -1,13 +1,16 @@
+@using System.Security.Claims
+@inject LicenseManager.Web.Services.NotificationService Notifications
 @using Microsoft.AspNetCore.Identity
 @inject SignInManager<IdentityUser> SignInManager
 @if (SignInManager.IsSignedIn(User))
 {
+int unread = await Notifications.UnreadCountAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 <div class="dropdown account-menu">
-<button class="btn account-toggle dropdown-toggle" id="accountMenu" type="button" data-bs-toggle="dropdown" aria-expanded="false">Account</button>
+<button class="btn account-toggle dropdown-toggle" id="accountMenu" type="button" data-bs-toggle="dropdown" aria-expanded="false">Account @if(unread>0){<span class="badge text-bg-primary" aria-label="@unread unread notifications">@unread</span>}</button>
 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="accountMenu">
-<li class="account-name text-break">@User.Identity?.Name</li>
+<li class="account-name text-break">@User.Identity?.Name</li><li><a class="dropdown-item" asp-area="" asp-controller="Notifications" asp-action="Index">Notifications (@unread unread)</a></li>
 <li><a class="dropdown-item" asp-area="" asp-controller="Downloads" asp-action="History">Download History</a></li>
-<li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">Account settings</a></li>
+<li><a class="dropdown-item" asp-area="" asp-controller="Support" asp-action="Index">Support</a></li><li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">Account settings</a></li>
 <li><hr class="dropdown-divider" /></li>
 <li><form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/Products" method="post"><button type="submit" class="dropdown-item">Sign out</button></form></li>
 </ul>

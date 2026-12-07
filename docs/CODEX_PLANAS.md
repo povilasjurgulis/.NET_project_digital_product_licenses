@@ -1,6 +1,6 @@
 # Skaitmeninių produktų platforma: įgyvendinimo planas ir Codex promptai
 
-**Naujausia UI taisyklė (naudotojo pavedimas prieš B bloką):** visa klientų, Admin ir Identity UI anglų kalba, įskaitant validaciją ir paslaugų pranešimus; en-GB formatas ir UTC žymos. Ši taisyklė pakeičia žemiau esančius istorinius lietuviško UI reikalavimus. Dokumentacija / galutinės ataskaitos lieka lietuviškos, saugomas naudotojų turinys neverčiamas. My Library turi tiesioginį apsaugotą Download ZIP, o upload → draft → publish lieka atskiri veiksmai. Blokas B dar neaktyvus.
+**Naujausia UI taisyklė (naudotojo pavedimas prieš B bloką):** visa klientų, Admin ir Identity UI anglų kalba, įskaitant validaciją ir paslaugų pranešimus; en-GB formatas ir UTC žymos. Ši taisyklė pakeičia žemiau esančius istorinius lietuviško UI reikalavimus. Dokumentacija / galutinės ataskaitos lieka lietuviškos, saugomas naudotojų turinys neverčiamas. My Library turi tiesioginį apsaugotą Download ZIP, o upload → draft → publish lieka atskiri veiksmai. B blokas (8–13) įgyvendintas pagal 2026-12-08 pavedimą; C nepradėti be atskiros užduoties.
 
 **Failų pavadinimai ir vieta projekte:**
 

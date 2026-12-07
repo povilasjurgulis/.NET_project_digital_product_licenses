@@ -29,32 +29,27 @@ public class PurchaseService : IPurchaseService
             .SingleOrDefaultAsync();
     }
 
-    public async Task<int?> CreateOrderAsync(
-        string clientId,
-        int productId)
+    public Task<int?> CreateOrderAsync(string clientId, int productId) => CreateCheckoutAsync(clientId, Guid.NewGuid().ToString("N"), productId);
+
+    public async Task<int?> CreateCheckoutAsync(string clientId, string key, int? productId = null)
     {
         CheckClientId(clientId);
-
-        Product? product = await _context.Products
-            .AsNoTracking()
-            .SingleOrDefaultAsync(product => product.Id == productId && !product.IsArchived && !product.Category.IsArchived && !product.DefaultLicensePlan.IsArchived);
-
-        if (product is null)
+        if (!Guid.TryParseExact(key, "N", out _)) throw new BusinessException("Refresh checkout and try again.");
+        await using var tx = await _context.Database.BeginTransactionAsync();
+        if (!await new AccountAccess(_context, _clock).IsActiveAsync(clientId)) throw new BusinessException("Your account is unavailable.");
+        var existing = await _context.Orders.AsNoTracking().SingleOrDefaultAsync(x => x.ClientId == clientId && x.CheckoutKey == key);
+        if (existing is not null) return existing.OrderId;
+        PriceQuote quote;
+        try { quote = await new PricingService(_context, _clock).QuoteAsync(clientId, productId); }
+        catch (BusinessException) when (productId.HasValue) { return null; }
+        var order = new Order(clientId) { CheckoutKey = key, Discount = quote.Discount, CouponCode = quote.CouponCode, CouponSnapshot = quote.CouponSnapshot };
+        foreach (var line in quote.Lines)
         {
-            return null;
+            var item = new OrderItem(line.Product.Id, line.Price) { CartItemId = line.CartItemId };
+            item.Snapshot(line.Product); order.AddItem(item);
         }
-
-        // Kainą paimame iš duomenų bazės.
-        Order order = new Order(clientId);
-
-        order.AddItem(
-            new OrderItem(product.Id, product.Price));
-
         _context.Orders.Add(order);
-
-        await _context.SaveChangesAsync();
-
-        return order.OrderId;
+        await _context.SaveChangesAsync(); await tx.CommitAsync(); return order.OrderId;
     }
 
     public async Task<OrderDetailsViewModel?> GetOrderAsync(
@@ -91,103 +86,64 @@ public class PurchaseService : IPurchaseService
             CreatedAtUtc = order.OrderCreationDate,
             Origin = order.Origin,
             PaymentStatus = order.PaymentStatus,
+            Discount = order.Discount, CouponCode = order.CouponCode,
 
             Items = order.Items
                 .Select(item => new OrderLineViewModel
                 {
-                    ProductName = item.Product.Name,
+                    ProductName = string.IsNullOrEmpty(item.ProductName) ? item.Product.Name : item.ProductName,
                     Price = item.PriceAtTheTime,
+                    PlanName = item.PlanName, DownloadLimit = item.DownloadLimit, ValidityDays = item.ValidityDays,
                     LicenseKey = keys.GetValueOrDefault(item.OrderItemId)
                 })
                 .ToList()
         };
     }
 
-    public async Task<PurchaseOutcome> PayAsync(
-        string clientId,
-        int orderId)
+    public Task<PurchaseOutcome> PayAsync(string clientId, int orderId) => ChangeStateAsync(clientId, orderId, true);
+    public Task<PurchaseOutcome> CancelAsync(string clientId, int orderId) => ChangeStateAsync(clientId, orderId, false);
+
+    private async Task<PurchaseOutcome> ChangeStateAsync(string clientId, int orderId, bool pay)
     {
         CheckClientId(clientId);
-
-        Order? order = await _context.Orders
-            .Include(order => order.Items)
-                .ThenInclude(item => item.Product).ThenInclude(product => product.DefaultLicensePlan)
-            .Include(order => order.Items)
-                .ThenInclude(item => item.Product).ThenInclude(product => product.Category)
-            .SingleOrDefaultAsync(order =>
-                order.OrderId == orderId &&
-                order.ClientId == clientId);
-
-        if (order is null)
+        _context.ChangeTracker.Clear(); // Read current DB state, including in reused contexts.
+        try
         {
-            return PurchaseOutcome.NotFound;
+            // SQLite immediate write transaction serializes coupon limits, payment and cancellation.
+            await using var tx = await _context.Database.BeginTransactionAsync();
+            if (!await new AccountAccess(_context, _clock).IsActiveAsync(clientId)) return PurchaseOutcome.AccountUnavailable;
+            var order = await _context.Orders.Include(x => x.Items).ThenInclude(x => x.Product.Category)
+                .Include(x => x.Items).ThenInclude(x => x.Product.DefaultLicensePlan)
+                .SingleOrDefaultAsync(x => x.OrderId == orderId && x.ClientId == clientId);
+            if (order is null) return PurchaseOutcome.NotFound;
+            if (order.PaymentStatus == OrderPaymentStatus.Paid) return PurchaseOutcome.AlreadyPaid;
+            if (order.PaymentStatus == OrderPaymentStatus.Cancelled) return PurchaseOutcome.AlreadyCancelled;
+            if (pay)
+            {
+                if (order.Items.Count == 0 || order.Items.Any(x => x.Product.IsArchived || x.Product.Category.IsArchived || x.Product.DefaultLicensePlan.IsArchived))
+                    return PurchaseOutcome.InvalidState;
+                await new CouponService(_context, _clock).ConsumeAsync(clientId, order);
+                order.MarkAsPaid();
+                await new NotificationService(_context, _clock).QueueAsync(clientId, $"payment:{orderId}", "Your purchase is ready", "Open My Library to download your products.", $"/Orders/Details/{orderId}");
+                foreach (var item in order.Items) _context.Licenses.Add(new License(item, _clock.GetUtcNow().UtcDateTime));
+                var cartIds = order.Items.Where(x => x.CartItemId.HasValue).Select(x => x.CartItemId!.Value).ToArray();
+                _context.CartItems.RemoveRange(await _context.CartItems.Where(x => x.ClientId == clientId && cartIds.Contains(x.Id)).ToListAsync());
+                if (cartIds.Length > 0 && !await _context.CartItems.AnyAsync(x => x.ClientId == clientId && !cartIds.Contains(x.Id)))
+                {
+                    var state = await _context.CartStates.FindAsync(clientId);
+                    if (state?.CouponCode == order.CouponCode && state is not null) state.CouponCode = null;
+                }
+            }
+            else order.Cancel();
+            await _context.SaveChangesAsync(); await tx.CommitAsync();
+            return pay ? PurchaseOutcome.Paid : PurchaseOutcome.Cancelled;
         }
-
-        if (order.PaymentStatus == OrderPaymentStatus.Paid)
-        {
-            return PurchaseOutcome.AlreadyPaid;
-        }
-
-        if (order.PaymentStatus == OrderPaymentStatus.Cancelled)
-        {
-            return PurchaseOutcome.AlreadyCancelled;
-        }
-
-        if (order.Items.Count == 0 || order.Items.Any(x => x.Product.IsArchived || x.Product.Category.IsArchived || x.Product.DefaultLicensePlan.IsArchived))
-        {
-            return PurchaseOutcome.InvalidState;
-        }
-
-        order.MarkAsPaid();
-
-        foreach (OrderItem item in order.Items)
-        {
-            License license = new License(
-                item,
-                item.Product.DefaultLicensePlan, _clock.GetUtcNow().UtcDateTime);
-
-            _context.Licenses.Add(license);
-        }
-
-        // Užsakymo būsena ir licencijos išsaugomos kartu.
-        return await SaveActionAsync(
-            clientId,
-            orderId,
-            PurchaseOutcome.Paid);
-    }
-
-    public async Task<PurchaseOutcome> CancelAsync(
-        string clientId,
-        int orderId)
-    {
-        CheckClientId(clientId);
-
-        Order? order = await _context.Orders
-            .SingleOrDefaultAsync(order =>
-                order.OrderId == orderId &&
-                order.ClientId == clientId);
-
-        if (order is null)
-        {
-            return PurchaseOutcome.NotFound;
-        }
-
-        if (order.PaymentStatus == OrderPaymentStatus.Paid)
-        {
-            return PurchaseOutcome.AlreadyPaid;
-        }
-
-        if (order.PaymentStatus == OrderPaymentStatus.Cancelled)
-        {
-            return PurchaseOutcome.AlreadyCancelled;
-        }
-
-        order.Cancel();
-
-        return await SaveActionAsync(
-            clientId,
-            orderId,
-            PurchaseOutcome.Cancelled);
+        catch (BusinessException) { _context.ChangeTracker.Clear(); return PurchaseOutcome.CouponUnavailable; }
+        catch (DbUpdateConcurrencyException) { return await ReadCurrentOutcomeAsync(clientId, orderId); }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
+        { return await ReadCurrentOutcomeAsync(clientId, orderId); }
+        catch (Exception ex) when (ex is SqliteException { SqliteErrorCode: 5 or 6 } || ex is DbUpdateException { InnerException: SqliteException { SqliteErrorCode: 5 or 6 } })
+        { _context.ChangeTracker.Clear(); return PurchaseOutcome.Retry; }
     }
 
     public async Task<LicenseListViewModel> GetLicensesAsync(
@@ -262,37 +218,6 @@ public class PurchaseService : IPurchaseService
                 DownloadLimit = license.DownloadLimit,
                 ExpiresAtUtc = license.ExpiresAtUtc, PlanName = license.PlanName
             });
-
-    private async Task<PurchaseOutcome> SaveActionAsync(
-        string clientId,
-        int orderId,
-        PurchaseOutcome success)
-    {
-        try
-        {
-            await _context.SaveChangesAsync();
-
-            return success;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return await ReadCurrentOutcomeAsync(clientId, orderId);
-        }
-        catch (DbUpdateException exception) when (
-            exception.InnerException is SqliteException sqlite &&
-            sqlite.SqliteExtendedErrorCode == 2067)
-        {
-            return await ReadCurrentOutcomeAsync(clientId, orderId);
-        }
-        catch (Exception exception) when (
-            exception is SqliteException { SqliteErrorCode: 5 or 6 } ||
-            exception is DbUpdateException { InnerException: SqliteException { SqliteErrorCode: 5 or 6 } })
-        {
-            // SQLite laukimas ribotas connection timeout; nepavykus vartotojas gali kartoti POST.
-            _context.ChangeTracker.Clear();
-            return PurchaseOutcome.Retry;
-        }
-    }
 
     private async Task<PurchaseOutcome> ReadCurrentOutcomeAsync(
         string clientId,

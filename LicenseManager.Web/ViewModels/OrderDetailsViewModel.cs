@@ -12,12 +12,18 @@ public class OrderDetailsViewModel
 
     public List<OrderLineViewModel> Items { get; init; } = new();
 
-    public decimal Total => Items.Sum(item => item.Price);
+    public decimal Discount { get; init; }
+    public string? CouponCode { get; init; }
+    public decimal Subtotal => Items.Sum(item => item.Price);
+    public decimal Total => Subtotal - Discount;
 }
 
 // Vienos užsakymo puslapio rodomos eilutės duomenys
 public class OrderLineViewModel
 {
+    public string PlanName { get; init; } = "";
+    public int DownloadLimit { get; init; }
+    public int? ValidityDays { get; init; }
     public string ProductName { get; init; } = string.Empty;
 
     public decimal Price { get; init; }

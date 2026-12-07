@@ -94,12 +94,12 @@ public class PurchaseServiceTests
             id = (await new PurchaseService(seed).CreateOrderAsync("client-a", 1))!.Value;
 
         // Užtvara prie SaveChanges užtikrina, kad abu veiksmai jau perskaitė Pending.
-        var barrier = new SaveBarrier();
-        await using var first = database.Open(barrier);
-        await using var second = database.Open(barrier);
+        var barrier = new Barrier(2);
+        await using var first = database.Open();
+        await using var second = database.Open();
         var outcomes = await Task.WhenAll(
-            Task.Run(() => Act(new PurchaseService(first), id, true)),
-            Task.Run(() => Act(new PurchaseService(second), id, secondPays)));
+            Task.Run(() => { barrier.SignalAndWait(); return Act(new PurchaseService(first), id, true); }),
+            Task.Run(() => { barrier.SignalAndWait(); return Act(new PurchaseService(second), id, secondPays); }));
         Assert.DoesNotContain(PurchaseOutcome.Retry, outcomes);
         Assert.Single(outcomes, outcome => outcome is PurchaseOutcome.Paid or PurchaseOutcome.Cancelled);
         await using var verify = database.Open();
@@ -211,16 +211,4 @@ public class PurchaseServiceTests
         Assert.Equal(paid ? 1 : 0, await verify.Licenses.CountAsync());
     }
 
-    private sealed class SaveBarrier : SaveChangesInterceptor
-    {
-        private int arrivals;
-        private readonly TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
-            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
-        {
-            if (Interlocked.Increment(ref arrivals) == 2) ready.TrySetResult();
-            await ready.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
-            return result;
-        }
-    }
 }

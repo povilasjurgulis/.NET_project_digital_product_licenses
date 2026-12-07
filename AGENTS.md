@@ -6,7 +6,7 @@ Tai esamas pradedančiojo .NET projektas, plečiamas į skaitmeninių produktų 
 
 Aktyvų etapą nustato naudotojo užduotis. Promptas 0 yra tik pradinė patikra ir dokumentacija: jame nepradėk pirkimo registravimo ar kitų funkcijų įgyvendinimo. Promptą 1 pradėk tik gavęs atskirą užduotį. Neužregistruota pirkimo paslauga nėra veikiantis pirkimo scenarijus.
 
-Blokas A užbaigtas. Aktyvi užduotis prieš bloką B: angliškas, glaustesnis CreatorVault UI ir tiesioginis saugus atsisiuntimas iš My Library. Bloko B nepradėk. Išlaikyk upload → draft → publish eigą; nepaskelbta versija nėra backend gedimas, jos automatiškai nepublikuok.
+Blokas A ir UI atnaujinimas užbaigti bei naudotojo patikrinti. Pagal 2026-12-08 pavedimą visas B blokas (seno plano promptai 8–13) įgyvendintas ir patikrintas kaip nuoseklūs vienos užduoties etapai. C bloko nepradėk be atskiros užduoties. Išlaikyk anglišką glaustą UI, tiesioginį My Library atsisiuntimą ir upload → draft → publish eigą; juodraščių automatiškai nepublikuok. Dabartinės patikros / rankinė peržiūra ir ribos STATUS bei AUTONOMOUS_PROGRESS.
 
 ## Architektūra ir apimtis
 

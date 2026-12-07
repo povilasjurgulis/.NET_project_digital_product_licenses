@@ -21,7 +21,7 @@ public class ClientLicenseDetailsViewModel
     public PublicReleaseListViewModel Releases { get; init; } = new();
 }
 
-public record DownloadAvailability(int? LatestReleaseId, int Remaining, string Status, string? Reason)
+public record DownloadAvailability(int? LatestReleaseId, int Remaining, string Status, string? Reason, bool CanRequestReset = false)
 {
     public bool CanDownload => LatestReleaseId.HasValue && Reason is null;
 }
@@ -37,6 +37,7 @@ public static class DownloadMessages
         DownloadResult.MissingFile=>"File unavailable. No download was used.",
         DownloadResult.ReleaseUnavailable=>"This release is unavailable.",
         DownloadResult.Busy=>"The service is busy. Please try again.",
+        DownloadResult.AccountUnavailable=>"Your account is unavailable. Contact support.",
         _=>"This download link is invalid, expired or unavailable to your account."
     };
 }

@@ -1,10 +1,24 @@
-@model Product
-@{ ViewData["Title"] = Model.Name; }
-<a class="back-link" asp-action="Index">← Store</a><h1>@Model.Name</h1>
-<div class="row g-4"><div class="col-md-5"><img src="@Model.CoverPath" alt="" class="img-fluid rounded" /></div><div class="col-md-7">
-<p class="help-label">@Model.Category.Name · @Model.Kind</p><p class="product-description">@Model.Description</p>
-<p class="price">@Model.Price.ToString("N2") EUR</p><a asp-controller="Orders" asp-action="Checkout" asp-route-productId="@Model.Id" class="btn btn-primary">Buy now</a>
-<details class="technical-details"><summary>Compatibility &amp; license</summary><p>After Effects: @Model.Compatibility</p><p>Plugins: @(string.IsNullOrEmpty(Model.RequiredPlugins) ? "None required" : Model.RequiredPlugins)</p>
-<p>@Model.DefaultLicensePlan.Name · @Model.DefaultLicensePlan.DownloadLimit downloads · @(Model.DefaultLicensePlan.ValidityDays.HasValue ? $"{Model.DefaultLicensePlan.ValidityDays} days from issue" : "No expiry")</p></details>
-<a asp-controller="Releases" asp-action="Index" asp-route-productId="@Model.Id">View releases</a>
+@model ProductDetailsViewModel
+@{ var product=Model.Product; ViewData["Title"] = product.Name; }
+<a class="back-link" asp-action="Index">← Store</a><h1>@product.Name</h1>
+<div class="row g-4"><div class="col-md-5"><img src="@product.CoverPath" alt="" class="img-fluid rounded" /></div><div class="col-md-7">
+<p class="help-label">@product.Category.Name · @product.Kind</p><p class="product-description">@product.Description</p>
+<p class="price">@product.Price.ToString("N2") EUR</p><a asp-controller="Orders" asp-action="Checkout" asp-route-productId="@product.Id" class="btn btn-primary">Buy now</a>
+<details class="technical-details"><summary>Compatibility &amp; license</summary><p>After Effects: @product.Compatibility</p><p>Plugins: @(string.IsNullOrEmpty(product.RequiredPlugins) ? "None required" : product.RequiredPlugins)</p>
+<p>@product.DefaultLicensePlan.Name · @product.DefaultLicensePlan.DownloadLimit downloads · @(product.DefaultLicensePlan.ValidityDays.HasValue ? $"{product.DefaultLicensePlan.ValidityDays} days from issue" : "No expiry")</p></details>
+<a asp-controller="Releases" asp-action="Index" asp-route-productId="@product.Id">View releases</a>
 </div></div>
+
+<form asp-controller="Cart" asp-action="Add" method="post"><input type="hidden" name="productId" value="@product.Id" /><button class="btn btn-outline-primary mt-3">Add to cart</button></form>
+<section class="mt-4" id="reviews"><h2>Verified buyer reviews</h2>
+@if(Model.Reviews.Count>0){<p>@Model.Reviews.Average.ToString("N1") / 5 · @Model.Reviews.Count reviews</p>}else{<p class="help-label">No approved reviews yet.</p>}
+@foreach(var review in Model.Reviews.Items){<article class="surface mb-3"><p><strong>@review.Rating / 5</strong> · Verified buyer · @review.CreatedAtUtc.ToString("dd MMM yyyy") UTC</p><p class="message-text">@review.Text</p></article>}
+@if(Model.Reviews.Query.Page>1||Model.Reviews.HasNext){<nav class="pagination-bar" aria-label="Product review pages">@if(Model.Reviews.Query.Page>1){<a asp-route-id="@product.Id" asp-route-page="@(Model.Reviews.Query.Page-1)" asp-fragment="reviews">Previous</a>}<span>Page @Model.Reviews.Query.Page</span>@if(Model.Reviews.HasNext){<a asp-route-id="@product.Id" asp-route-page="@(Model.Reviews.Query.Page+1)" asp-fragment="reviews">Next</a>}</nav>}
+@if(Model.Reviews.CanReview){var own=Model.Reviews.Own;
+<section class="surface"><h3>Your review</h3>@if(own is not null){<p>Status: @own.Status</p>@if(own.ModerationReason is not null){<p>@own.ModerationReason</p>}}
+<form asp-controller="Reviews" asp-action="@(own is null?"Create":"Edit")" asp-route-productId="@(own is null?(int?)product.Id:null)" asp-route-id="@own?.Id" method="post">
+<label for="rating">Rating</label><select id="rating" name="Rating" class="form-select">@for(int rating=5;rating>=1;rating--){<option value="@rating" selected="@(rating==(own?.Rating??5))">@rating / 5</option>}</select>
+<label for="reviewText">Review</label><textarea id="reviewText" name="Text" required maxlength="2000" rows="3" class="form-control">@own?.Text</textarea><button class="btn btn-primary">@(own is null?"Submit review":"Update review")</button><small class="d-block help-label">New and edited reviews are moderated before publication.</small></form>
+@if(own is not null){<form asp-controller="Reviews" asp-action="Delete" asp-route-id="@own.Id" method="post" data-confirm="Remove your review?"><button class="btn btn-outline-danger">Remove review</button></form>}</section>
+}
+</section>

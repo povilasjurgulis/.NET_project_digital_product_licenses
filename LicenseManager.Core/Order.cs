@@ -12,6 +12,10 @@ public class Order
     public DateTime OrderCreationDate { get; private set; }
     public OrderPaymentStatus PaymentStatus { get; private set; }
     public OrderOrigin Origin { get; private set; }
+    public string? CheckoutKey { get; set; }
+    public decimal Discount { get; set; }
+    public string? CouponCode { get; set; }
+    public string? CouponSnapshot { get; set; }
 
     // Sąrašą galima peržiūrėti, o eilutes prideda AddItem().
     public IReadOnlyList<OrderItem> Items => _items.AsReadOnly();

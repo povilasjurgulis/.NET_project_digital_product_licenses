@@ -47,6 +47,7 @@ public class ReleaseService(AppDbContext db, IFileStorage storage, AuditService 
             if (r.Status != ReleaseStatus.Draft) throw new BusinessException("Only drafts can be published.");
             if (!await storage.VerifyAsync(r.StorageKey, r.SizeBytes, r.Sha256)) throw new BusinessException("The file is missing or its integrity check failed.");
             r.Status=ReleaseStatus.Published; r.PublishedAtUtc=clock.GetUtcNow().UtcDateTime;
+            await new NotificationService(db,clock).PublishedAsync(r);
         }
         else if (action == "Archive") r.Status=ReleaseStatus.Archived;
         else throw new BusinessException("Unknown release action.");

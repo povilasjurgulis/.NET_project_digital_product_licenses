@@ -8,5 +8,7 @@ public enum PurchaseOutcome
     AlreadyCancelled,
     NotFound,
     InvalidState,
+    CouponUnavailable,
+    AccountUnavailable,
     Retry
 }

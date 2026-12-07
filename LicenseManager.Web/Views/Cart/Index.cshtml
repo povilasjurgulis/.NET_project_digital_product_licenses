@@ -1,0 +1,11 @@
+@model List<CartItem>
+@{ ViewData["Title"] = "Cart"; }
+<div class="page-heading"><h1>Cart</h1><a asp-controller="Products" asp-action="Index">Continue shopping</a></div>
+@if (Model.Count == 0) { <section class="surface empty-state"><h2>Your cart is empty</h2><a class="btn btn-primary" asp-controller="Products" asp-action="Index">Browse Store</a></section> }
+else
+{
+<div class="surface table-responsive"><table class="table"><thead><tr><th>Product</th><th>Price (EUR)</th><th></th></tr></thead><tbody>
+@foreach (var item in Model) { <tr><td>@item.Product.Name @if (item.Product.IsArchived || item.Product.Category.IsArchived || item.Product.DefaultLicensePlan.IsArchived) { <span class="status-badge">Unavailable</span> }</td><td>@item.Product.Price.ToString("N2")</td><td><form asp-action="Remove" asp-route-productId="@item.ProductId" method="post"><button class="btn btn-sm btn-outline-secondary">Remove</button></form></td></tr> }
+</tbody></table></div>
+<div class="action-row mt-3"><form asp-action="Coupon" method="post" class="compact-filters"><div><label for="code">Coupon code</label><input id="code" name="code" maxlength="40" required class="form-control" /></div><button class="btn btn-outline-primary">Apply coupon</button></form><form asp-action="RemoveCoupon" method="post"><button class="btn btn-outline-secondary">Remove coupon</button></form><a class="btn btn-primary" asp-action="Checkout">Checkout</a></div>
+}

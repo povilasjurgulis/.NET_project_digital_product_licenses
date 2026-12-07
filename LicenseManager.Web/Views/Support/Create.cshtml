@@ -1,0 +1,9 @@
+@model SupportForm
+@{ ViewData["Title"]="New support request"; }
+<a asp-action="Index" class="back-link">Back to Support</a><h1>New support request</h1>
+<form asp-action="Create" method="post" class="surface checkout-panel"><div asp-validation-summary="All" class="text-danger"></div>
+<label asp-for="Subject">Subject</label><input asp-for="Subject" class="form-control" maxlength="150" required />
+<label asp-for="Kind">Request type</label><select asp-for="Kind" class="form-select"><option value="0">General</option><option value="1">Download reset</option></select>
+<label asp-for="LicenseId">Your license ID (required for a download reset)</label><input asp-for="LicenseId" class="form-control" min="1" />
+<label asp-for="Text">Message</label><textarea asp-for="Text" class="form-control" maxlength="2000" rows="5" required></textarea>
+<button class="btn btn-primary">Send request</button></form>

@@ -1,6 +1,6 @@
 # Projekto užbaigimas trimis didelėmis Codex užduotimis
 
-**Naujausia naudotojo instrukcija:** prieš B bloką atnaujinti CreatorVault UI ir My Library. Visa nauja bei esama UI anglų kalba (en-GB, UTC), saugomo naudotojų turinio neversti. Dokumentacija ir ataskaitos lietuviškai. Ši taisyklė turi pirmenybę prieš istorinius kalbos reikalavimus; B bloko nepradėti be atskiro pavedimo.
+**Naujausia naudotojo instrukcija:** prieš B bloką atnaujinti CreatorVault UI ir My Library. Visa nauja bei esama UI anglų kalba (en-GB, UTC), saugomo naudotojų turinio neversti. Dokumentacija ir ataskaitos lietuviškai. Ši taisyklė turi pirmenybę prieš istorinius kalbos reikalavimus; Atskiras 2026-12-08 pavedimas autorizavo B bloką; jis įgyvendintas, C nepradėti be atskiros užduoties.
 
 Šis dokumentas sujungia senus promptus 2–17 į tris užduotis. Detalūs funkciniai reikalavimai lieka `docs/CODEX_PLANAS.md`, o endpointų planas – `docs/planned-endpoints.csv`.
 

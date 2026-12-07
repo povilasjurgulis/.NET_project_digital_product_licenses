@@ -1,5 +1,58 @@
 # Projekto būsena
 
+## B blokas (promptai 8–13) — užbaigtas
+
+2026-12-08 (Europe/Vilnius). A ir UI naudotojas patikrino prieš šį pavedimą. Pradinis Git medis buvo švarus, HEAD 8e1b64b, SDK 10.0.401. Visas B įgyvendintas nuosekliai, C nepradėtas; commit / push / merge neatlikti. Angliška kompaktiška UI, My Library tiesioginis ZIP ir upload → draft → publish išsaugoti.
+
+### Įgyvendinta
+
+- **Krepšelis / kainodara:** DB krepšelis tik savininkui, po vieną produktą, iki 100; Add / Remove, Cart ir checkout UI. Buy now išliko, naudoja tą pačią PricingService. Vienintelės pinigų reikšmės DB yra INTEGER EUR centai su decimal konverteriu ir AwayFromZero apvalinimu. Užsakymas kopijuoja pavadinimą, kainą, kategoriją ir plano taisykles. Checkout GUID + kliento unikalus indeksas ir transakcija grąžina tą patį order pakartojus / konkuruojant. Mokėjimas išduoda visas licencijas ir pašalina tik užfiksuotų CartItem ID eilutes; naujesnis krepšelis išsaugomas. Ištuštėjusiam krepšeliui pašalinamas tas pats pritaikytas kuponas, neperrašant kito vėliau pasirinkto kodo.
+- **Kuponai:** Admin create / edit / activate / deactivate su priežastimi bei auditu. Normalizuotas unikalus kodas, procentinė / fiksuota EUR nuolaida, aktyvumas, UTC datos, minimali suma, globalus / kliento limitas, produkto / kategorijos apribojimai. Pasiūlymo taisyklių / nuolaidos kopija Pending order, patikra mokėjimo metu; pasikeitus sąlygoms suma tyliai nekeičiama. Redemption, mokėjimas, licencijos, pranešimas ir krepšelis vienoje SQLite transakcijoje, be antro panaudojimo per replay.
+- **Klientai / teisės:** Admin paieška, puslapiuojami užsakymai / licencijos / support, lock / unlock / Admin-Client rolės ir auditas. Identity išlaikyta. Kiekviena cookie užklausa tikrina DB paskyros būseną / atnaujina roles; atsisiuntimo ir mokėjimo paslaugos taip pat tikrina AccountAccess. Draudžiama blokuoti save / pašalinti savo Admin prieigą ar paskutinį aktyvų Admin; lygiagrečių pakeitimų apsauga SQLite transakcijoje.
+- **Support / DownloadReset:** savi tekstiniai pokalbiai, paieška, filtrai, sąrašų / žinučių puslapiavimas, atsakymas / uždarymas. Admin eilė / atsakymai / būsenos / approve / reject su auditu. Reset tik pasiektam teigiamam limitui aktyvioje nepasibaigusioje savo licencijoje; viena laukianti užklausa licencijai DB indeksu. Sprendimas, bendros LicenseAdminService reset, auditai ir pranešimai atominiu būdu. Pakartotas / lygiagretus sprendimas neatstato vėliau sunaudotos kvotos. Request download reset pasiekiamas iš Library / License details, kitiems atvejams Get help.
+- **Pranešimai:** tikri DB įvykiai po payment / publish / licencijos pakeitimų / Admin support atsakymo / reset sprendimo. Account meniu neskaitytų kiekis ir Notifications, savas read / read-all, filtrai / puslapiavimas. Unikalus recipient-event raktas, vienas release pranešimas savininkui su keliomis licencijomis. QueueAsync neatlieka SaveChanges; publikavimo SQL vykdomas esamoje transakcijoje.
+- **Atsiliepimai:** tik apmokėto Purchase pirkėjui (AdminGrant nepakanka), rating 1–5, iki 2000 simbolių, viena aktyvi eilutė klientui / produktui DB. Savininko edit / soft delete, Pending po redagavimo; Admin approve / reject su priežastimi ir auditu. Viešas kiekis / vidurkis / puslapiai tik Approved ir nepašalinti. Produktų puslapiai rodo tikrus duomenis ir savą formą.
+
+Pagrindiniai failai: Core/Commerce.cs, Support.cs, Notification.cs, Review.cs ir Order / OrderItem / License kopijos; Web/Services/PricingService, CartService, CouponService, CustomerService, AccountAccess, SupportService, NotificationService, ReviewService; esamų Purchase / LicenseAdmin / Release / Download paslaugų integracijos; klientų ir Admin Controllers / Views, bendra navigacija / CSS. Naujos Tests/CartTests, CouponTests, CustomerTests, SupportTests, NotificationTests, ReviewTests; ankstesnės apsaugos išsaugotos. Sprendimai D018–D021: [DECISIONS](DECISIONS.md).
+
+### Tikros patikros
+
+- `dotnet build .\LicenseManager.Web\LicenseManager.Web.csproj --no-restore`: **0 klaidų, 0 įspėjimų** (įprastas build šiame B bloke veikė).
+- `dotnet test .\Tests\LicenseManager.Tests.csproj --no-restore`: **114 praėjo, 0 nepraėjo, 0 praleista**, galutinis pakartojimas po naršyklėje aptiktų pataisų. 88 ankstesni + 26 nauji atvejai. SQLite / HTTP tik su laikinomis bazėmis, ZIP ir netikromis paskyromis.
+- Patikrinta: kainos / kliento klastojimas, snapshot po produkto / plano pakeitimo, checkout race, pay/pay ir pay/cancel, kupono globalus / kliento limitas bei paskutinis panaudojimas, mokėjimo / audit / notification rollback, svetimi ID / CSRF, esamų sesijų blokavimas ir dviejų Admin rolės race, reset approve race / replay po panaudojimo / reject / close, pranešimų ownership / dedup / jokio ankstyvo save, review eligibility / unikalumas / edit / delete / moderavimas. Visos A download kvotos / bilieto replay / konkurencijos / trūkstamo failo / expiry / suspend regresijos išlaikytos.
+- **Tikra Edge**, 1440x1000 ir 390x844: Admin įkelia / sąmoningai publikuoja du ZIP, sukuria kuponą; klientas perka du produktus su 20% (104.00 → 83.20 EUR), gauna dvi licencijas, tiesiogiai gauna Library ZIP su sutampančiu SHA-256, pasiekia limitą / mato istoriją, pateikia reset; Admin atsako / patvirtina, klientas vėl gauna ZIP; pranešimai / read-all, atsiliepimas / approve, blokavimas / unblock, savininko 404, aktyvios naujos Admin sekcijos. Mobilūs puslapiai be horizontalaus perpildymo; Tab su fokusu → Enter atsisiunčia ZIP. Atskirai Account meniu Enter → ArrowDown → Enter atidaro Notifications po pilno mobile collapse išsiskleidimo. JS klaidų nenustatyta. Ekrano nuotraukos vizualiai peržiūrėtos.
+- Naršyklė aptiko ir padėjo ištaisyti formų GET/POST URL generavimą (coupon / support) ir Admin klientų sąrašo rikiavimo projekciją; pridėtos HTTP regresijos. Pradiniai nepavykę bandymai nelaikomi sėkmingais. Pirmos laikino helper restore patikros tinklą ribojo sandbox; per oficialų mechanizmą pakartotas restore / build pavyko, naujų produkcinių paketų nepridėta.
+- `dotnet ef migrations has-pending-model-changes ... --no-build`: modelio pokyčių nėra. `git diff --check`: klaidų nėra (tik įprasti LF / CRLF įspėjimai).
+- Runtime inventorius eksportuotas į actual-endpoints.csv su EXPORT_ENDPOINTS=1: **92 MVC įrašai**, iš jų 3 Home ir 1 HEAD; tai nėra 92 planuotų punktų užbaigimo teiginys. B pridėjo 40; C API / raktai / reports nepradėti. Išlaikyti ankstesni Orders / Licenses adresai.
+- Roslyn matavimas: Core 15 failų, 548 fizinės / 469 kodo; Web be migracijų 65, 2935 / 2625; suma **3483 / 3094**, be vien skliaustų 2397. Tests 2052 / 1853; migracijos+snapshot 13345 / 10212; console 128 / 109 atskirai. Razor / CSS / JS / tools / generated / bin / obj neįskaičiuojami. 5000+ tikslas šiame bloke neskelbiamas pasiektu.
+
+### Schema ir duomenys
+
+Prieš taikymą patikrinta: susijusio LicenseManager.Web serverio nebuvo; jokio naudotojo proceso stabdyti neprireikė. SQLite backup API sukurta nuosekli kopija `%TEMP%\LicenseManager.Practice-backups\before-block-b-20261207T225223Z.db`, integrity_check / foreign_key_check sėkmingi. Pritaikytos tik penkios naujos migracijos:
+
+1. 20261207222010_AddCartAndMoneySnapshots
+2. 20261207222807_AddCoupons
+3. 20261207223520_AddSupport
+4. 20261207224108_AddNotifications
+5. 20261207224445_AddReviews
+
+Po taikymo visų 17 ankstesnių lentelių senų stulpelių / eilučių kontrolinės sumos sutapo su kopija (kainos normalizuotos centais), integrity_check / foreign_key_check sėkmingi, kainų DB tipas INTEGER. SQLite rebuild SQL įspėjimai neišjungti; SQL peržiūra ir atskiras senos schemos migracijos testas atlikti. Taikytos senos migracijos neperrašytos, DB neištrinta; ZIP ir DataProtection raktai neliesti. Senų order pavadinimų backfill naudoja esamą pavadinimą migracijos metu; tikrų ankstesnių pavadinimų istorijos A nesaugojo, todėl ji neišgalvota.
+
+Laikini naršyklės scenarijai / nuotraukos: `%TEMP%\CreatorVault-block-b-browser-3d14f1ebcb89483cac67dcf49f07f5e2` (check.mjs, mobile.mjs, library-desktop.png, library-mobile.png, mobile-menu-confirmed.png, support-admin-desktop.png, admin-*-mobile.png). Visi šios užduoties testiniai serveriai sustabdyti.
+
+### Rankinė patikra (siūloma, ne atlikta su jūsų paskyromis)
+
+1. Paleisk `dotnet run --project .\LicenseManager.Web\LicenseManager.Web.csproj --launch-profile https`. Bazinis adresas `https://localhost:7001` (naudok terminalo adresą, jei profilis pakeistas). Su Admin `/admin/coupons/create`: Code `CHECK10`, Percentage, Value `10`, Global limit `10`, Per-customer limit `1`, Reason; Save coupon. `/admin/coupons` gali redaguoti / išjungti / įjungti su priežastimi.
+2. Su klientu `/Products`: pridėk bent du produktus per Add to cart. `/cart`: pritaikyk `CHECK10`, Checkout → `/checkout`; Create order → `/Orders/Details/{orderId}`, patikrink sumą / License terms ir Simulate payment. Grįžus į order pakartotas payment nekuria licencijų antrą kartą.
+3. `/Licenses`: turi būti visi pirkiniai ir tiesioginis Download ZIP. Naudok Published ZIP turintį produktą; Draft lieka neprieinamas. Atsisiųsk ir atnaujink puslapį: skaitiklis skaičiuoja perdavimo pradžias; vien filtravimas / atnaujinimas jo nekeičia. License details nuorodos `/Licenses/Details/{licenseId}` gale rasi licencijos ID.
+4. Testiniam pirkiniui pasiek limitą (arba Admin `/admin/licenses/{licenseId}` pakeisk limitą su Reason). Kliento Library → Request download reset, užpildyk subject / message → Send request. Admin `/admin/support` → tas pokalbis → Send reply, įrašyk Reason → Approve reset. Klientu vėl Download ZIP. Pakartotas sprendimas neturi nurašyti naujai sunaudoto limito; istorija `/downloads/history`, auditas `/admin/audit`.
+5. Account → Notifications (`/notifications`): pirkimo, atsakymo / sprendimo ir licencijos reset įvykiai; Mark as read / Mark all as read. Pirkto produkto `/products/{productId}` apačioje Submit review; Admin `/admin/reviews` → Reason → Approve review. Produkto viešas vidurkis atsiranda; savas Update review grąžina Pending ir išima iš viešo vidurkio.
+6. Admin `/admin/customers`: surask testinį klientą, atverk `/admin/customers/{userId}` ir Block account su Reason. Jo jau atidaryta sesija per kitą privatų request turi nukreipti prisijungti; Unblock account leidžia vėl prisijungti. Antra kliento paskyra (atskiras privatus langas) neturi atverti pirmos `/Licenses/Details/{licenseId}`, `/Orders/Details/{orderId}` ar `/support/{ticketId}`. Patikrink 390 px langą, mobilų meniu, Account ir Tab / Enter veiksmus.
+
+{orderId}, {licenseId}, {productId}, {userId}, {ticketId} pakeisk tikrais savo testinio scenarijaus ID iš atitinkamų nuorodų; automatinių testų ID ar paskyros į vietinę DB neįkelti.
+
+Neatlikta su jūsų asmeninėmis paskyromis; production / reverse proxy / kelios instancijos nebandytos. Mokėjimas tebėra imitacija; SMTP / priedų / API / ataskaitų nėra šiame B (C nepradėtas). Ilgai užrakinta DB gali paprašyti kartoti; nutrūkęs perdavimas kvotos automatiškai negrąžina. Ankstesnės būsenos ir tarpinių B patikrų įrašai žemiau — istorija, dabartinė būsena yra šis skyrius.
+
 ## UI ir My Library atnaujinimas prieš B bloką — užbaigtas
 
 2026-12-07 (Europe/Vilnius). Naujausi naudotojo kalbos reikalavimai pakeitė ankstesnį LT UI: visa statinė klientų / Admin / Identity UI, formų žymos, validacija ir programos pranešimai anglų kalba; en-GB skaičiai ir datos, UTC laiko žymos. Saugomi produktų / kategorijų / planų pavadinimai, aprašymai, release notes, naudotojų duomenys ir istorinis audito turinys neversti. Dokumentacija ir ataskaitos lieka lietuviškos. Blokas B nepradėtas.
@@ -119,3 +172,33 @@ Pradžioje buvo tik naudotojo neįtrauktas docs/CODEX_3_UZDUOTYS.md, jis nepakei
 ## Paprastas paaiškinimas
 
 Klientas gali nusipirkti produktą ir iš savo bibliotekos gauti tikrą privatų ZIP. Serveris tikrina savininką, licencijos galiojimą ir likusį limitą; vienas bilietas panaudojamas tik vieną kartą. Administratorius valdo produktus, versijas, planus ir licencijas, o jo pakeitimai lieka audito istorijoje. Skaitiklis reiškia pradėtus perdavimus, todėl nutrūkęs siuntimas nelaikomas automatiškai atšauktu. Pirkimas tebėra akademinė imitacija, o esami duomenys išsaugoti.
+
+### B8 užbaigta — 2026-12-08
+
+DB krepšelis, bendra PricingService, EUR centų konversija, užsakymo pavadinimo / kainos / plano kopijos ir checkout raktas įgyvendinti. Web build 0 klaidų / įspėjimų; 93/93 testai. actual-endpoints eksportuotas. AddCartAndMoneySnapshots su peržiūrėtu SQL dar nepritaikyta vietinei DB. Aktyvus kitas žingsnis: kuponai ir atominis panaudojimas. Naujausios žinios turi pirmenybę prieš pradžios įrašą.
+
+### B9 užbaigta — 2026-12-08
+
+Kuponų Admin formos / auditas ir krepšelio taikymas prijungti. Procentiniai / fiksuoti centai, datos, min suma, produkto / kategorijos, globalios / kliento ribos; Pending pasiūlymas tikrinamas dar kartą. SQLite mokėjimas serializuoja kuponą / licencijas / būseną / krepšelį. Build 0 klaidų / įspėjimų; 97/97 testai, paskutinio kupono race ir rollback patikrinti. Centų migracijos testas išsaugo pakeistas seed / eilutės kainas. AddCoupons vietinei DB dar netaikyta; inventorius eksportuotas. Aktyvu: klientai / rolės / esamų sesijų blokavimas.
+
+### B10 užbaigta — 2026-12-08
+
+Admin klientų paieška / puslapiuojamos detalės, audituoti lock / unlock / Admin-Client rolės veiksmai. Identity išlaikyta; kiekvienos cookie užklausos ir download / mokėjimo paslaugų aktyvumo patikra. SQLite transakcija saugo paskutinį aktyvų Admin ir savos prieigos draudimą. Build sėkmingas; 100/100 testai, esamos sesijos blokavimas ir dviejų Admin lygiagretus demotion patikrinti. Naujos schemos nereikėjo; inventorius eksportuotas. Aktyvu: Support ir vienkartiniai DownloadReset sprendimai.
+
+### B11 užbaigta — 2026-12-08
+
+Support pokalbiai / filtrai / pranešimų puslapiavimas, General ir DownloadReset, savininkas ir Admin eilė / atsakymai / būsenos prijungti. Unikalus laukiantis reset prašymas licencijai; sprendimas, bendros LicenseAdminService reset ir abu auditai vienoje transakcijoje. Lygiagretus approval, replay po naujo panaudojimo ir audit rollback patikrinti. Visas rinkinys: 102 sėkmingi, 1 testo klaida dėl svetimos CSRF formos; testo token pataisytas į teisingo naudotojo. Tikslinis Support + inventoriaus pakartojimas 4/4 sėkmingas; Web build 0 klaidų / įspėjimų. AddSupport vietinei DB dar netaikyta. Aktyvu: DB pranešimai ir tikrų įvykių prijungimas.
+
+### B12 užbaigta — 2026-12-08
+
+DB pranešimai, unread navigacija, savininko read / read-all, įvykių deduplikavimas ir realūs mokėjimo / publish / licencijos / support įvykiai prijungti. Pranešimų metodas nesaugo anksti, rollback patikrintas. Pirma patikra aptiko vienaskaitos EF lentelės ir publikavimo SQL neatitikimą; tik nauja netaikyta Notifications migracija perkurta su aiškiu DbSet pavadinimu. Taikytos senos migracijos neliestos. Web build 0 klaidų / įspėjimų; visas rinkinys 106/106, inventorius eksportuotas. AddNotifications vietinei DB dar netaikyta. Aktyvu: pirkėjų atsiliepimai / moderavimas.
+
+### B13 įgyvendinta — 2026-12-08
+
+Tik apmokėtų Purchase pirkėjų atsiliepimai, viena aktyvi DB eilutė klientui / produktui, savas edit / soft delete, Pending po redagavimo, Admin approve / reject su priežastimi ir auditu. Viešas vidurkis / kiekis tik Approved ir nepašalinti. Build 0 klaidų / įspėjimų; 109/109 visas rinkinys. AddReviews vietinei DB dar netaikyta; inventorius eksportuotas. Aktyvu: galutinė B regresija, naršyklė, patikrinta backup / migracijos. Smulkūs UI help / netinkamo checkout rakto validacijos patobulinimai po 109 testų bus įtraukti į galutinę patikrą. C nepradėtas.
+
+### Galutinė B patikra — vyksta
+
+113/113 regresijos praėjo po papildomų checkout race / kliento kupono ribos / reset rejection / pranešimų įvykių testų. Edge aptiktos Create GET/POST URL generavimo klaidos pataisytos kuponui ir Support; pridėtos form action regresijos. Naršyklė jau pasiekė pirkimą su kuponu, du ZIP, reset, pranešimus ir atsiliepimo patvirtinimą; visas scenarijus dar neįskaitytas, nes testinis page.goto sustojo ties tyčiniu svetimo objekto 404 (taisomas testas).
+
+Prieš vietinę migraciją LicenseManager.Web proceso nerasta; susijęs serveris neveikia. Nuosekli SQLite backup API kopija %TEMP%\LicenseManager.Practice-backups\before-block-b-20261207T225223Z.db, integrity_check ir foreign_key_check sėkmingi, 17 esamų lentelių stulpelių / eilučių kontrolinės sumos išsaugotos už Git ribų. Aktyvu: pritaikyti penkias naujas migracijas ir palyginti duomenis.

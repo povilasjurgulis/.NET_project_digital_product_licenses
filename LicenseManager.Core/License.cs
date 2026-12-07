@@ -2,6 +2,11 @@ using System;
 
 public class License
 {
+    public License(OrderItem item, DateTime utcNow) : this(item, item.DownloadLimit)
+    {
+        PlanName = item.PlanName;
+        ExpiresAtUtc = item.ValidityDays.HasValue ? utcNow.AddDays(item.ValidityDays.Value) : null;
+    }
     public DateTime? ExpiresAtUtc { get; private set; }
     public string PlanName { get; private set; } = "Standartinis";
     public string Revision { get; private set; } = Guid.NewGuid().ToString("N");

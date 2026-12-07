@@ -1,0 +1,10 @@
+@model LicenseManager.Web.Services.PriceQuote
+@{ ViewData["Title"] = "Checkout"; }
+<a class="back-link" asp-action="Index">Back to Cart</a><h1>Checkout</h1>
+<section class="surface checkout-panel">
+@foreach (var line in Model.Lines) { <p>@line.Product.Name <strong>@line.Price.ToString("N2") EUR</strong></p> }
+<details class="technical-details"><summary>License terms</summary>@foreach(var line in Model.Lines) { <p>@line.Product.Name · @line.Product.DefaultLicensePlan.Name · @line.Product.DefaultLicensePlan.DownloadLimit transfer starts · @(line.Product.DefaultLicensePlan.ValidityDays.HasValue?$"{line.Product.DefaultLicensePlan.ValidityDays} days from issue":"No expiry")</p> }</details>
+@if (Model.Discount > 0) { <p>Discount (@Model.CouponCode): −@Model.Discount.ToString("N2") EUR</p> }
+<p class="price">Total: @Model.Total.ToString("N2") EUR</p><partial name="_PaymentNotice" />
+<form asp-action="Create" method="post"><input type="hidden" name="checkoutKey" value="@Guid.NewGuid().ToString("N")" /><button class="btn btn-primary">Create order</button></form>
+</section>

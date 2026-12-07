@@ -31,7 +31,7 @@
 {
 <a class="btn btn-outline-primary admin-entry @(area == "Admin" ? "active" : "")" aria-current="@(area == "Admin" ? "page" : null)" asp-area="Admin" asp-controller="Products" asp-action="Index">Admin</a>
 }
-<partial name="_LoginPartial" />
+@if (User.Identity?.IsAuthenticated == true) { <a class="btn btn-outline-secondary" asp-area="" asp-controller="Cart" asp-action="Index">Cart</a> }<partial name="_LoginPartial" />
 </div>
 </nav>
 </header>

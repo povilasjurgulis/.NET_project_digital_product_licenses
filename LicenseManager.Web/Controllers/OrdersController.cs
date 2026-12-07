@@ -31,10 +31,10 @@ public class OrdersController(IPurchaseService purchases, UserManager<IdentityUs
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Range(1, int.MaxValue)] int productId)
+    public async Task<IActionResult> Create([Range(1, int.MaxValue)] int productId, [RegularExpression("^[a-fA-F0-9]{32}$")] string? checkoutKey = null)
     {
         if (!ModelState.IsValid) return BadRequest();
-        int? id = await purchases.CreateOrderAsync(ClientId, productId);
+        int? id = await purchases.CreateCheckoutAsync(ClientId, checkoutKey ?? Guid.NewGuid().ToString("N"), productId);
         return id is null ? NotFound() : RedirectToAction(nameof(Details), new { id });
     }
 
@@ -65,6 +65,8 @@ public class OrdersController(IPurchaseService purchases, UserManager<IdentityUs
             PurchaseOutcome.Cancelled => "Order cancelled.",
             PurchaseOutcome.AlreadyCancelled => "This order is cancelled and cannot be paid.",
             PurchaseOutcome.InvalidState => "This order is empty or a product is no longer available.",
+            PurchaseOutcome.CouponUnavailable => "The coupon is no longer valid for this offer. Cancel this order and review checkout again.",
+            PurchaseOutcome.AccountUnavailable => "Your account is unavailable. Contact support.",
             _ => "Could not save your changes. Check the current status and try again."
         };
         return RedirectToAction(nameof(Details), new { id });
