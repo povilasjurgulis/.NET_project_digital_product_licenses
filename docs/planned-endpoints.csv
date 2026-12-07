@@ -1,0 +1,93 @@
+﻿module,method,path,access,purpose
+Catalog,GET,/products,Public,"Paieška, filtrai, rikiavimas ir puslapiavimas"
+Catalog,GET,/products/{productId:int},Public,"Produkto informacija, planas ir patvirtinti atsiliepimai"
+Catalog,GET,/products/{productId:int}/releases,Public,Vieša paskelbtų versijų istorija be failų kelių
+AdminProducts,GET,/admin/products,Admin,Produktų valdymo sąrašas
+AdminProducts,GET,/admin/products/create,Admin,Produkto kūrimo forma
+AdminProducts,POST,/admin/products/create,Admin,Sukurti produktą
+AdminProducts,GET,/admin/products/{productId:int}/edit,Admin,Produkto redagavimo forma
+AdminProducts,POST,/admin/products/{productId:int}/edit,Admin,Išsaugoti produkto pakeitimus
+AdminProducts,POST,/admin/products/{productId:int}/archive,Admin,Archyvuoti produktą
+AdminProducts,POST,/admin/products/{productId:int}/restore,Admin,Grąžinti produktą į katalogą
+Categories,GET,/admin/categories,Admin,Kategorijų sąrašas ir forma
+Categories,POST,/admin/categories/create,Admin,Sukurti kategoriją
+Categories,POST,/admin/categories/{categoryId:int}/edit,Admin,Pervadinti kategoriją
+Categories,POST,/admin/categories/{categoryId:int}/archive,Admin,Archyvuoti kategoriją
+Releases,GET,/admin/products/{productId:int}/releases,Admin,Visos produkto versijos
+Releases,GET,/admin/products/{productId:int}/releases/create,Admin,Versijos įkėlimo forma
+Releases,POST,/admin/products/{productId:int}/releases/create,Admin,Įkelti ZIP ir sukurti juodraštį
+Releases,GET,/admin/releases/{releaseId:int}/edit,Admin,Versijos metaduomenų forma
+Releases,POST,/admin/releases/{releaseId:int}/edit,Admin,Keisti aprašą ir versijos žymas
+Releases,POST,/admin/releases/{releaseId:int}/publish,Admin,Paskelbti patikrintą versiją
+Releases,POST,/admin/releases/{releaseId:int}/archive,Admin,Neleisti naujų atsisiuntimų iš versijos
+Cart,GET,/cart,Client,Krepšelis ir serverio apskaičiuota suma
+Cart,POST,/cart/items,Client,Pridėti produktą
+Cart,POST,/cart/items/{productId:int}/remove,Client,Pašalinti produktą
+Cart,POST,/cart/coupon,Client,Pritaikyti kuponą
+Cart,POST,/cart/coupon/remove,Client,Pašalinti kuponą
+Orders,GET,/checkout,Client owner,Pirkimo peržiūra
+Orders,POST,/orders,Client owner,Sukurti užsakymą iš krepšelio
+Orders,GET,/orders,Client owner,Mano užsakymų istorija
+Orders,GET,/orders/{orderId:int},Client owner,Mano užsakymo informacija
+Orders,POST,/orders/{orderId:int}/simulate-payment,Client owner,Imituoti apmokėjimą ir išduoti licencijas
+Orders,POST,/orders/{orderId:int}/cancel,Client owner,Atšaukti neapmokėtą užsakymą
+MyLicenses,GET,/licenses,Client owner,Mano biblioteka
+MyLicenses,GET,/licenses/{licenseId:int},Client owner,Licencijos informacija ir pasiekiamos versijos
+Downloads,POST,/licenses/{licenseId:int}/download-tickets,Client owner,Išduoti trumpalaikį bilietą pasirinktai produkto versijai
+Downloads,GET,/downloads/{ticket},Client owner,Panaudoti savininkui susietą vienkartinį bilietą ir pradėti failo perdavimą
+Downloads,GET,/downloads/history,Client owner,Mano atsisiuntimo užklausų istorija
+AdminLicenses,GET,/admin/licenses,Admin,Licencijų paieška ir filtrai
+AdminLicenses,GET,/admin/licenses/{licenseId:int},Admin,Licencijos ir veiksmų istorija
+AdminLicenses,GET,/admin/licenses/grant,Admin,Rankinio suteikimo forma
+AdminLicenses,POST,/admin/licenses/grant,Admin,Suteikti licenciją su audituotu administratoriaus užsakymu
+AdminLicenses,POST,/admin/licenses/{licenseId:int}/suspend,Admin,Sustabdyti su priežastimi
+AdminLicenses,POST,/admin/licenses/{licenseId:int}/activate,Admin,Aktyvuoti
+AdminLicenses,POST,/admin/licenses/{licenseId:int}/reset-downloads,Admin,Atstatyti skaitiklį neištrinant istorijos
+AdminLicenses,POST,/admin/licenses/{licenseId:int}/limit,Admin,Pakeisti limitą
+AdminLicenses,POST,/admin/licenses/{licenseId:int}/expiry,Admin,Pakeisti galiojimo pabaigą
+AdminLicenses,POST,/admin/licenses/bulk,Admin,Ribotas masinis sustabdymas arba aktyvavimas
+Support,GET,/support,Client owner,Mano užklausos ir naujos užklausos forma
+Support,POST,/support,Client owner,Sukurti bendrą arba skaitiklio atstatymo užklausą
+Support,GET,/support/{ticketId:int},Client owner,Mano pokalbis
+Support,POST,/support/{ticketId:int}/messages,Client owner,Atsakyti į savo užklausą
+Support,POST,/support/{ticketId:int}/close,Client owner,Uždaryti užklausą
+AdminSupport,GET,/admin/support,Admin,Užklausų paieška ir filtrai
+AdminSupport,GET,/admin/support/{ticketId:int},Admin,Užklausos pokalbis ir susieta licencija
+AdminSupport,POST,/admin/support/{ticketId:int}/messages,Admin,Administratoriaus atsakymas
+AdminSupport,POST,/admin/support/{ticketId:int}/status,Admin,Pakeisti leidžiamą užklausos būseną
+AdminSupport,POST,/admin/support/{ticketId:int}/approve-reset,Admin,Patvirtinti atstatymą vieną kartą
+AdminSupport,POST,/admin/support/{ticketId:int}/reject-reset,Admin,Atmesti atstatymo prašymą su priežastimi
+Notifications,GET,/notifications,Client owner,Mano pranešimai
+Notifications,POST,/notifications/{notificationId:int}/read,Client owner,Pažymėti savo pranešimą perskaitytu
+Notifications,POST,/notifications/read-all,Client owner,Pažymėti savo pranešimus perskaitytais
+Reviews,POST,/products/{productId:int}/reviews,Client verified buyer,Pateikti vieną atsiliepimą po pirkimo
+Reviews,POST,/reviews/{reviewId:int}/edit,Client verified buyer,Redaguoti savo atsiliepimą ir grąžinti moderavimui
+Reviews,POST,/reviews/{reviewId:int}/delete,Client verified buyer,Paslėpti savo atsiliepimą
+AdminReviews,GET,/admin/reviews,Admin,Moderavimo eilė
+AdminReviews,POST,/admin/reviews/{reviewId:int}/approve,Admin,Patvirtinti atsiliepimą
+AdminReviews,POST,/admin/reviews/{reviewId:int}/reject,Admin,Atmesti atsiliepimą su priežastimi
+Coupons,GET,/admin/coupons,Admin,Kuponų sąrašas ir formos
+Coupons,POST,/admin/coupons,Admin,Sukurti kuponą
+Coupons,POST,/admin/coupons/{couponId:int}/edit,Admin,Keisti kupono taisykles nekeičiant senų užsakymų
+Coupons,POST,/admin/coupons/{couponId:int}/deactivate,Admin,Išjungti kuponą
+Coupons,POST,/admin/coupons/{couponId:int}/activate,Admin,Įjungti kuponą
+Customers,GET,/admin/customers,Admin,Klientų paieška
+Customers,GET,/admin/customers/{userId},Admin,"Kliento užsakymai, licencijos ir užklausos"
+Customers,POST,/admin/customers/{userId}/lock,Admin,Užblokuoti prisijungimą ir dabartines sesijas
+Customers,POST,/admin/customers/{userId}/unlock,Admin,Atblokuoti paskyrą
+Customers,POST,/admin/customers/{userId}/role,Admin,Saugiai pakeisti rolę saugant paskutinį administratorių
+Reports,GET,/admin/dashboard,Admin,Tikri duomenų bazės rodikliai
+Reports,GET,/admin/reports,Admin,"Laikotarpio pardavimų, atsisiuntimų ir atmetimų ataskaitos"
+Reports,GET,/admin/reports/export,Admin,Filtruotos ataskaitos CSV eksportas
+Reports,GET,/admin/audit,Admin,Nekintama administratoriaus veiksmų istorija
+ApiKeys,GET,/settings/api-keys,Client owner,Mano integracijų raktai ir sukūrimo forma
+ApiKeys,POST,/settings/api-keys,Client owner,Sukurti ribotų teisių raktą; parodyti paslaptį vieną kartą
+ApiKeys,POST,/settings/api-keys/{keyId:int}/revoke,Client owner,Atšaukti savo raktą
+IntegrationApi,GET,/api/v1/catalog,Public or scoped API key,Viešas struktūruotas paskelbtų produktų katalogas
+IntegrationApi,GET,/api/v1/licenses,Public or scoped API key,Tik API rakto savininko licencijos; scope licenses:read
+IntegrationApi,POST,/api/v1/licenses/validate,Public or scoped API key,"Patikrinti savo licenciją, raktą perduodant body; scope licenses:validate"
+IntegrationApi,GET,/api/v1/orders,Public or scoped API key,Tik API rakto savininko užsakymai; scope orders:read
+LicensePlans,GET,/admin/license-plans,Admin,Planų taisyklės ir formos
+LicensePlans,POST,/admin/license-plans,Admin,Sukurti planą: limitas ir galiojimas
+LicensePlans,POST,/admin/license-plans/{planId:int}/edit,Admin,Pakeisti planą naujiems pirkimams
+LicensePlans,POST,/admin/license-plans/{planId:int}/archive,Admin,Neleisti plano priskirti naujiems produktams

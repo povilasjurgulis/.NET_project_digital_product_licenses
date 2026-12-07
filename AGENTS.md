@@ -1,0 +1,30 @@
+# Projekto darbo taisyklės
+
+## Kontekstas ir aktyvus etapas
+
+Tai esamas pradedančiojo .NET projektas, plečiamas į skaitmeninių produktų pardavimo, licencijų ir atsisiuntimų platformą. Prieš darbą perskaityk `docs/CODEX_PLANAS.md`, `docs/STATUS.md`, `docs/DECISIONS.md`, `docs/BASELINE.md`, `docs/planned-endpoints.csv` ir `docs/actual-endpoints.csv`, taip pat visas konkrečiam aplankui taikomas `AGENTS.md` instrukcijas. Dabartinis vietinis kodas svarbesnis už plano seno commit aprašą.
+
+Aktyvų etapą nustato naudotojo užduotis. Promptas 0 yra tik pradinė patikra ir dokumentacija: jame nepradėk pirkimo registravimo ar kitų funkcijų įgyvendinimo. Promptą 1 pradėk tik gavęs atskirą užduotį. Neužregistruota pirkimo paslauga nėra veikiantis pirkimo scenarijus.
+
+## Architektūra ir apimtis
+
+- Išlaikyk .NET 10, MVC/Razor, EF Core, SQLite ir Identity; saugok dabartinius duomenis ir veikiančias funkcijas. Naujas priklausomybes dėk tik konkrečiam poreikiui, neperkurk į React ar mikroservisus.
+- Jokio kodo kiekiui skirto dubliavimo, neveikiančių endpointų, tuščių paslaugų, nenaudojamų DTO ar blanket Identity scaffolding. Į daugiau nei 5000 naudojamų C# eilučių tikslą neįeina Tests, Migrations, ModelSnapshot, obj/bin, generated failai, konsolinis prototipas, tools, HTML/Razor/CSS/JS, komentarai ir tuščios eilutės. Atskirk kompiliuojamą, bet prie veikiančio scenarijaus neprijungtą kodą; skliaustų eilutės nėra papildomas funkcionalumas.
+- Įgyvendink tik aktyvų etapą nuo modelio iki veikiančio UI. Nestok vien ties planu ar kodo pavyzdžiais. Nedirbk lygiagrečiai prie kito etapo toje pačioje šakoje.
+- Verslo taisyklės paslaugose / Core; ploni valdikliai. Nenaudok generic repository virš EF Core vien dėl architektūros. MVC ir API turi naudoti tas pačias verslo taisykles.
+- UI lietuvių kalba; klasės ir metodai anglų kalba. Išlaikyk Bootstrap ir Razor; naują CreatorVault UI kurk jam skirtame etape. Mokėjimas akademinėje versijoje imituojamas, tai aiškiai parašyk UI.
+
+## Saugumas ir duomenys
+
+- Serveris nustato naudotoją, kainas ir teises. Kiekvienam privačiam objektui tikrink savininką; Admin veiksmams tikrink rolę. POST formoms CSRF apsauga; GET nenaudok administravimo pakeitimams.
+- Privačių ZIP nedėk į wwwroot; jų pavadinimų ir kelių nepriimk kaip patikimų iš kliento. Slaptažodžių, tikrų asmens duomenų ir paslapčių nedėk į Git ar logus. Naudok User Secrets / aplinkos kintamuosius; neviešink DB turinio ar pilnų prieigos raktų.
+- Laikai saugomi UTC, sumoms nenaudok double. Visoms naudotojo valdomoms kolekcijoms filtrai, ribotas puslapiavimas ir serverio validacija. Atsakymuose neatskleisk kitų klientų duomenų.
+- Jokio DB trynimo, `git reset --hard`, `git clean -fd` ar senų migracijų perrašymo. Naudok naujas migracijas; esamų duomenų backfill, kai reikia. Prieš migracijų taikymą saugok vietinę DB atsarginę kopiją už Git ribų. Netaisyk nesusijusio kodo.
+
+## Patikra ir užbaigimas
+
+- Pradėk nuo `git status` ir SDK patikros. Užfiksuok naudotojo jau turėtus pakeitimus ir nepriskirk jų sau. Be atskiro nurodymo nepushink ir nemergink. Commit naudotojas daro po savo patikrinimo.
+- Po etapo paleisk Web build ir aktualius testus; svarbioms DB / teisių / lygiagretumo taisyklėms SQLite integraciniai testai. Nepranešk apie nepaleistus testus kaip sėkmingus. Build ir Core testai savaime neįrodo Web scenarijaus veikimo.
+- Įprastos komandos iš repozitorijos šaknies: `dotnet build .\LicenseManager.Web\LicenseManager.Web.csproj` ir `dotnet test .\Tests\LicenseManager.Tests.csproj`. Šakninis `LicenseManager.Practice.csproj` yra atskiras konsolinis prototipas.
+- Atnaujink `docs/STATUS.md`, realių endpointų inventorių `docs/actual-endpoints.csv` ir pagrįstus sprendimus `docs/DECISIONS.md`. `docs/planned-endpoints.csv` yra planas, ne įgyvendinimo įrodymas. Kodo apimtį pagrįsk realiu matavimu ir aiškiomis išimtimis.
+- Pabaigoje pateik: ką pakeitei, kokiuose failuose, ką išbandei, kaip naudotojui patikrinti naršyklėje ir 3–5 sakinius paprastu lietuvišku paaiškinimu. Aiškiai atskirk atliktas ir siūlomas rankines patikras bei aplinkos ribotumus. Po prompto 0 nurodyk, ką reikia padaryti prieš promptą 1.

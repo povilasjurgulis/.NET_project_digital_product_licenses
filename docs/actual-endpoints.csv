@@ -1,0 +1,7 @@
+module,method,path,controller,action,access,antiforgery,verification,notes
+Catalog,ANY,/Products,ProductsController,Index,Public,Not applicable,Source review,"Nėra HTTP metodo atributo; alias /Products/Index; tik sąrašas be paieškos filtrų ir puslapiavimo"
+Catalog,GET,/Products/Create,ProductsController,Create,Admin,Not applicable,Source review,Produkto kūrimo forma
+Catalog,POST,/Products/Create,ProductsController,Create,Admin,ValidateAntiForgeryToken,Source review,Serverio validacija ir išsaugojimas DB
+Home,ANY,/,HomeController,Index,Public,Not applicable,Source review,"Nėra HTTP metodo atributo; alias /Home ir /Home/Index; šabloninis puslapis"
+Home,ANY,/Home/Privacy,HomeController,Privacy,Public,Not applicable,Source review,Nėra HTTP metodo atributo; šabloninis puslapis
+Home,ANY,/Home/Error,HomeController,Error,Public,Not applicable,Source review,Nėra HTTP metodo atributo; klaidos puslapis
