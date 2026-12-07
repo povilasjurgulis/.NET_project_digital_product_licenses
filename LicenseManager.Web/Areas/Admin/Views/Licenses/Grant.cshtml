@@ -1,0 +1,9 @@
+@model GrantLicenseForm
+@{ ViewData["Title"]="Grant license"; }
+<h1>Grant license</h1><p>Creates a new EUR 0.00 order and license.</p>
+<form asp-action="Grant" method="post" class="surface" data-confirm="Grant this customer a new license?">
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<label asp-for="ClientEmail">Customer account email</label><input asp-for="ClientEmail" class="form-control" />
+<label asp-for="ProductId">Product ID</label><input asp-for="ProductId" type="number" min="1" class="form-control" />
+<label asp-for="Reason">Reason</label><textarea asp-for="Reason" class="form-control"></textarea>
+<button class="btn btn-primary">Grant license</button></form>

@@ -1,37 +1,12 @@
 @model OrderListViewModel
-@{ ViewData["Title"] = "Mano užsakymai"; }
-<h1>Mano užsakymai</h1>
-<form method="get" asp-action="Index" class="mb-3">
-    <label for="Status">Būsena</label>
-    <select asp-for="Status" class="form-select w-auto d-inline-block">
-        <option value="">Visos</option><option value="Pending">Laukia apmokėjimo</option>
-        <option value="Paid">Apmokėti</option><option value="Cancelled">Atšaukti</option>
-    </select>
-    <button class="btn btn-outline-primary" type="submit">Filtruoti</button>
-</form>
-@if (Model.Items.Count == 0)
-{
-    <p>Šiame puslapyje užsakymų nėra.</p>
-    <a asp-controller="Products" asp-action="Index">Rinktis produktą</a>
-}
+@{ ViewData["Title"] = "Orders"; }
+<h1>Orders</h1>
+<form method="get" asp-action="Index" class="compact-filters"><div><label for="Status">Status</label><select asp-for="Status" class="form-select"><option value="">All orders</option><option value="Pending">Pending payment</option><option value="Paid">Paid</option><option value="Cancelled">Cancelled</option></select></div><button class="btn btn-outline-primary" type="submit">Filter</button></form>
+@if (Model.Items.Count == 0) { <section class="empty-state"><h2>No orders found</h2><a class="btn btn-primary" asp-controller="Products" asp-action="Index">Browse Store</a></section> }
 else
 {
-    <table class="table">
-        <thead><tr><th>Užsakymas</th><th>Sukurtas (UTC)</th><th>Būsena</th></tr></thead>
-        <tbody>
-        @foreach (var order in Model.Items)
-        {
-            <tr>
-                <td><a asp-action="Details" asp-route-id="@order.OrderId">#@order.OrderId</a></td>
-                <td>@order.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
-                <td><partial name="_OrderStatus" model="order.PaymentStatus" /></td>
-            </tr>
-        }
-        </tbody>
-    </table>
+<div class="surface table-responsive"><table class="table"><thead><tr><th>Order</th><th>Created (UTC)</th><th>Status</th></tr></thead><tbody>
+@foreach (var order in Model.Items) { <tr><td><a asp-action="Details" asp-route-id="@order.OrderId">Order #@order.OrderId</a></td><td>@order.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm")</td><td><partial name="_OrderStatus" model="order.PaymentStatus" /></td></tr> }
+</tbody></table></div>
 }
-<nav aria-label="Užsakymų puslapiai">
-    @if (Model.Page > 1) { <a asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page - 1)">Ankstesnis</a> }
-    <span>Puslapis @Model.Page</span>
-    @if (Model.HasNext) { <a asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page + 1)">Kitas</a> }
-</nav>
+@if (Model.Page > 1 || Model.HasNext) { <nav class="pagination-bar" aria-label="Order pages">@if (Model.Page > 1) { <a asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page-1)">Previous</a> }<span>Page @Model.Page</span>@if (Model.HasNext) { <a asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page+1)">Next</a> }</nav> }

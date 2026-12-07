@@ -1,0 +1,63 @@
+# A bloko tęstinumo žurnalas
+
+## UI ir My Library atnaujinimas prieš B bloką — užbaigtas
+
+2026-12-07 (Europe/Vilnius). Visi ankstesni A pakeitimai jau buvo darbo medyje ir išsaugoti. Naudotojo patvirtinimas: ankstesnį trūkstamą mygtuką lėmė nepaskelbtas ZIP. Upload → Draft → Publish išlaikyta be automatinio publikavimo. Blokas B nepradėtas; commit / push / merge neatlikti.
+
+**Užbaigta:** angliška klientų / Admin / Identity UI, en-GB formatas ir UTC žymos, glaustesni puslapiai ir kompaktiniai filtrai, Store / My Library / Orders bei Account meniu, grupuota aktyvi Admin navigacija. My Library turi tiesioginį apsaugotą POST Download ZIP į naujausią Published pagal esamą Id DESC tvarką, būseną / likutį / trumpą negalimumo priežastį, License details / Order details / View versions. Bendra LibraryService / DownloadEligibility logika naudojama bibliotekoje ir detalėse; bilietai, savininkas, CSRF, atominė kvota bei perdavimo pradžių semantika išsaugoti. Neprivalomų tuščių release notes / produkto aprašo laukų ViewModel validacija sutvarkyta, EF modelis nekeistas.
+
+**Atliktos patikros:** izoliuotas Web build — 0 klaidų / įspėjimų; visas rinkinys — 88/88, 0 praleistų. Naujos SQLite / HTTP bibliotekos regresijos tikrina latest Published baitus, draft / archived atmetimą, peržiūrą be kvotos, suspend / expiry / limitą, audituotą reset, savininką / Admin be išimties ir CSRF. Senos pirkimo / mokėjimo pakartojimo, ticket replay / lygiagretumo / rollback regresijos išlaikytos. HasPendingModelChanges() = false. actual-endpoints.csv eksportuotas iš runtime, 52 įrašai, maršrutai išlaikyti.
+
+**Naršyklė:** tikra headless Edge 1440x1000 ir 390x844, laikinos SQLite / privačios saugyklos ir netikros paskyros. Patikrinta draft → sąmoningas publish eiga, pirkimas, tiesioginis naujausias ZIP iš Library su SHA-256 sutapimu, limito istorija, Admin reset / kitas perdavimas, filtrai / tuščia būsena, Account settings, savininko 404, aktyvios Admin sekcijos ir mobilus meniu. Tab su matomu fokusu → Enter atsisiunčia tinkamą ZIP. JS klaidų nenustatyta. Visi šios užduoties testiniai serveriai sustabdyti.
+
+**Pakeistos schemos:** nėra. Esama vietinė DB, įkelti ZIP ir naudotojų turinys neliesti; naujų migracijų nepridėta. Ankstesnės A migracijos žemiau — istorija.
+
+**Aplinka / likusi rankinė patikra:** įprastą bin užrakino naudotojo jau veikiantis Web procesas (MSB3027/MSB3021); jis nestabdytas. Patikros atliktos atskirame `%TEMP%\CreatorVault-ui-artifacts-1d1712484c2042ae845e39dac52ef801`, izoliuotam restore suteiktas oficialus tinklo leidimas. Naršyklės scenarijai / nuotraukos: `%TEMP%\CreatorVault-ui-browser-35c41d110fef4412acbbf472bcacdbe8`. Su naudotojo asmeninėmis paskyromis ir esamu ZIP automatika nedirbo. Konkrečios komandos ir rankiniai žingsniai — [STATUS](STATUS.md).
+
+**Aktyvus žingsnis:** nėra. **Kitas žingsnis:** naudotojo serverio perkrovimas ir rankinė peržiūra, tada jo pasirinktas commit. Bloko B nepradėti be atskiro pavedimo.
+
+Toliau — ankstesnio A bloko tęstinumo istorija.
+
+2026-12-07 (Europe/Vilnius). **BLOKAS A UŽBAIGTAS.** Nėra aktyvaus programavimo ar testinio serverio. Commit / push / merge / publikavimas neatlikti. Tikroji galutinė būsena ir rankiniai žingsniai: [STATUS](STATUS.md).
+
+## Pradinė būsena
+
+Pradinis git status: tik naudotojo `?? docs/CODEX_3_UZDUOTYS.md`, jo nekeista. .NET SDK 10.0.401. Promptas 1 jau buvo sekamas Git ir naudotojo patikrintas. Perskaityti AGENTS, planas, planuojami ir faktiniai endpointai, STATUS, DECISIONS, BASELINE. A bloko etapų taisyklė įrašyta į AGENTS, kitos taisyklės išsaugotos.
+
+## Užbaigti etapai ir jų patikros
+
+1. **UI (promptas 2):** CreatorVault Layout, Admin layout, CSS kintamieji, fokusas, mobilus meniu, pavojingų veiksmų patvirtinimai. Build be klaidų / įspėjimų, 58/58 testai su nauju tikru Identity logout.
+2. **Auditas (3):** AuditEntry / AuditService, Admin filtrai ir puslapiavimas, produkto kūrimas ir CLI Admin suteikimas toje pačioje transakcijoje su auditu. Build sėkmingas, 60/60 testai, įskaitant rollback ir teises.
+3. **Katalogas (4):** kategorijos, metadata, saugūs SVG viršeliai, paieška / filtrai / rikiavimas / puslapiavimas, detalės, Admin create/edit/archive/restore. Build sėkmingas, 62 funkciniai testai ir papildomas endpointų apsaugos testas. Inventorius eksportuojamas iš MVC runtime metadata.
+4. **ZIP ir versijos (5):** privati saugykla, srautas / limitas / signatūra / SHA-256, laikinas failas + pervadinimas ir kompensacija; Admin upload/edit/publish/archive, vieša istorija. Build sėkmingas, 66/66 testai; atskiri ReleaseTests po deterministinio ZIP datos pataisos 3/3.
+5. **Licencijos (6):** planų taisyklių kopija, TimeProvider expiry, Admin suspend/activate/reset/limit/expiry/bulk/grant su auditu ir AdminGrant užsakymu. Build sėkmingas, 69/69 testai.
+6. **Atsisiuntimas (7):** hash saugomas savininko bilietas, 60 s, SQL sąlyginė kvota / sunaudojimas / istorija vienoje transakcijoje, atidarytas srautas prieš nurašymą, no-store / range off / HEAD 405, kliento ir Admin istorija. Build sėkmingas, 79/79 testai su dviem DbContext ir tikru HTTP ZIP.
+7. **Bendras auditas:** trys tikri LT Identity puslapiai, papildomos zero-limit / svetimos versijos / registracijos regresijos. **81/81 galutiniai testai**, Web build 0 klaidų / įspėjimų. Galutinis mobiliojo audito teksto laužymo CSS pataisos build taip pat sėkmingas; vėliau C# nekeistas.
+
+STATUS ir actual-endpoints atnaujinti po vidinių etapų. Visi nauji moduliai sujungti su UI. Po šešto etapo darbas tęstas iki bendros patikros ir migracijų užbaigimo.
+
+## Galutinės atliktos patikros
+
+- Headless Edge + laikinas playwright-core: Admin upload/publish, limitas 1, kliento login ir pirkimas, tikras ZIP su sutampančiu SHA-256, limitas ir jo istorija, audituotas reset ir antras ZIP, kito kliento 404. Darbalaukis 1440x1000 ir mobilus 390x844, mobilus meniu / biblioteka, puslapio JS klaidų nėra.
+- Klaviatūros Tab: skip-link į turinį ir matomas fokusas. Admin Products / Audit / Plans / Licenses / Downloads po pataisos telpa 390 px pločio lange (scrollWidth=390).
+- Pirmas vizualinis bandymas be statinių failų Testing hoste neįskaitytas. Tik testų hoste pridėtas UseStaticWebAssets, po to tikrintas CSS fonas ir realus vaizdas. Rastas audito SHA-256 teksto perpildymas pataisytas overflow-wrap; pakartotinė naršyklės patikra sėkminga.
+- Nuotraukos, scenarijai ir demo.zip: `%TEMP%\CreatorVault-browser-e30cd8272c2f41a08839d87314f24ff3`. Tik netikros paskyros / raktai. Visos laikinos DB ir privačios testų saugyklos naudojamos atskirai nuo vietinės DB; serveriai sustabdyti.
+- Įprastas Kestrel su migruota vietine DB ir esama konfigūracija: katalogas, CSS / Bootstrap / JS / SVG, Login / Register 200; anoniminiai Admin / biblioteka / istorija 302 į prisijungimą. Tik GET, duomenys nekeisti.
+- Runtime MVC inventorius: 52 įrašai; Identity / static / aliases atskirai ir neskaičiuojami kaip MVC verslo veiksmai.
+- Roslyn matavimas: Core+Web be migracijų 2487 fizinės / 2137 kodo eilutės be komentarų; atmetus vien skliaustų / kabliataškių eilutes 1624. Tests 1409/1232; migrations+snapshot 6450/4982; console 128/109. 5000+ nepasiektas, naujo kodo kiekiui nedauginta.
+
+## Pakeistos schemos ir vietinė DB
+
+Naujos migracijos: AddAudit (20261207191514), ExpandCatalog (20261207192117), AddProductReleases (20261207192647), AddLicenseManagement (20261207193420), AddControlledDownloads (20261207194111). Senos migracijos neperrašytos.
+
+Prieš taikymą SQLite backup API sukurta nuosekli kopija `%TEMP%\LicenseManager.Practice-backups\before-block-a-20261207T195357Z.db`; integrity ir FK patikros sėkmingos. Visos penkios migracijos pritaikytos. Ankstesnių programos lentelių senų stulpelių / įrašų palyginimas su kopija sutapo, integrity_check ir foreign_key_check sėkmingi. Senų licencijų expiry=null; raktai / aktyvumas / limitai / skaitikliai išsaugoti. EF model pending changes nėra.
+
+Pirmas agento smėliadėžės update sustojo dėl EventLog prieigos po AddAudit, prieš ExpandCatalog SQL vykdymą. Oficialiu leidimo mechanizmu update pakartotas įprasto naudotojo teisėmis ir užbaigtas. SQLite lentelių perstatymo PRAGMA įspėjimai neišjungti; galutinis duomenų palyginimas patvirtino išsaugojimą.
+
+## Neatlikta / ribos / kitas veiksmas
+
+Neatlikta naudotojo asmeninė patikra su jo vietinėmis paskyromis, produkcinis hostingas / proxy, antivirusinis skenavimas ar tikri pinigai. Vietiniams produktams tikri ZIP nebuvo automatiškai sukurti: Admin įkelia / paskelbia savo bandomą failą.
+
+Filesystem ir DB neturi bendros ACID; proceso nutrūkimas gali palikti failą be DB įrašo. Nutrauktas jau pradėtas perdavimas kvotos automatiškai negrąžina. Ilgai užrakinta DB gali neleisti įrašyti net Busy istorijos; tada saugus įspėjimas be raktų. Bilietų / istorijos automatinio valymo ir savitarnos pagalbos modulių nepridėta.
+
+Kitas veiksmas: naudotojo peržiūra ir naršyklės žingsniai STATUS, tada naudotojo commit. Kito bloko nepradėti be atskiros užduoties.

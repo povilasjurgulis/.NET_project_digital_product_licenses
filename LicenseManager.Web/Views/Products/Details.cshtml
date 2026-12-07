@@ -1,0 +1,10 @@
+@model Product
+@{ ViewData["Title"] = Model.Name; }
+<a class="back-link" asp-action="Index">← Store</a><h1>@Model.Name</h1>
+<div class="row g-4"><div class="col-md-5"><img src="@Model.CoverPath" alt="" class="img-fluid rounded" /></div><div class="col-md-7">
+<p class="help-label">@Model.Category.Name · @Model.Kind</p><p class="product-description">@Model.Description</p>
+<p class="price">@Model.Price.ToString("N2") EUR</p><a asp-controller="Orders" asp-action="Checkout" asp-route-productId="@Model.Id" class="btn btn-primary">Buy now</a>
+<details class="technical-details"><summary>Compatibility &amp; license</summary><p>After Effects: @Model.Compatibility</p><p>Plugins: @(string.IsNullOrEmpty(Model.RequiredPlugins) ? "None required" : Model.RequiredPlugins)</p>
+<p>@Model.DefaultLicensePlan.Name · @Model.DefaultLicensePlan.DownloadLimit downloads · @(Model.DefaultLicensePlan.ValidityDays.HasValue ? $"{Model.DefaultLicensePlan.ValidityDays} days from issue" : "No expiry")</p></details>
+<a asp-controller="Releases" asp-action="Index" asp-route-productId="@Model.Id">View releases</a>
+</div></div>

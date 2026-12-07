@@ -60,12 +60,12 @@ public class OrdersController(IPurchaseService purchases, UserManager<IdentityUs
         if (outcome == PurchaseOutcome.NotFound) return NotFound();
         TempData["PurchaseMessage"] = outcome switch
         {
-            PurchaseOutcome.Paid => "Mokėjimas imituotas. Licencijos išduotos.",
-            PurchaseOutcome.AlreadyPaid => "Užsakymas jau apmokėtas. Licencijos nepakeistos.",
-            PurchaseOutcome.Cancelled => "Užsakymas atšauktas.",
-            PurchaseOutcome.AlreadyCancelled => "Užsakymas jau atšauktas. Apmokėti jo negalima.",
-            PurchaseOutcome.InvalidState => "Tuščio užsakymo apmokėti negalima.",
-            _ => "Veiksmo išsaugoti nepavyko. Patikrinkite būseną ir bandykite dar kartą."
+            PurchaseOutcome.Paid => "Payment simulated. Your licenses are ready.",
+            PurchaseOutcome.AlreadyPaid => "This order is already paid. Your licenses are unchanged.",
+            PurchaseOutcome.Cancelled => "Order cancelled.",
+            PurchaseOutcome.AlreadyCancelled => "This order is cancelled and cannot be paid.",
+            PurchaseOutcome.InvalidState => "This order is empty or a product is no longer available.",
+            _ => "Could not save your changes. Check the current status and try again."
         };
         return RedirectToAction(nameof(Details), new { id });
     }

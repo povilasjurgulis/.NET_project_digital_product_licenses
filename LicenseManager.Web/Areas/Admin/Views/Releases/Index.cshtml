@@ -1,0 +1,23 @@
+@model ReleaseListViewModel
+@{ ViewData["Title"] = "Releases"; }
+<a class="back-link" asp-controller="Products" asp-action="Index">← Products</a>
+<div class="page-heading"><h1>Releases · product #@Model.ProductId</h1><a asp-action="Create" asp-route-productId="@Model.ProductId" class="btn btn-primary">Upload ZIP</a></div>
+<form method="get" class="compact-filters"><div class="search-control"><label for="q">Find a release</label><input id="q" name="q" value="@Model.Query.Q" maxlength="100" class="form-control" /></div><div><label for="status">Publication status</label><select id="status" name="status" class="form-select"><option value="">All releases</option>@foreach (var status in Enum.GetValues<ReleaseStatus>()) { <option value="@status" selected="@(Model.Query.Status==status)">@status</option> }</select></div><button class="btn btn-outline-primary">Filter</button></form>
+@if (Model.Items.Count == 0) { <p class="empty-state">No releases found. Upload a ZIP to create a draft.</p> }
+@foreach (var release in Model.Items)
+{
+<article class="surface mb-3">
+<div class="page-heading"><h2>@release.VersionLabel</h2><span class="status-badge @(release.Status==ReleaseStatus.Published ? "status-Paid" : "status-Pending")">@release.Status</span></div>
+<p class="@(release.Status==ReleaseStatus.Draft ? "availability-reason" : "help-label")">@(release.Status==ReleaseStatus.Draft ? "Draft — not available to customers. Publish when ready." : release.Status==ReleaseStatus.Published ? "Published — available to eligible customers." : "Archived — unavailable for new downloads.")</p>
+<div class="action-row">
+@if (release.Status==ReleaseStatus.Draft) {
+<form asp-action="Publish" asp-route-id="@release.Id" method="post" data-confirm="Publish this release for customers?"><button class="btn btn-primary">Publish release</button></form>
+<a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@release.Id">Edit draft</a>
+}
+@if (release.Status!=ReleaseStatus.Archived) { <form asp-action="Archive" asp-route-id="@release.Id" method="post" data-confirm="Archive this release? Customers will no longer be able to download it."><button class="btn btn-outline-danger">Archive</button></form> }
+</div>
+<details class="technical-details"><summary>File details &amp; release notes</summary>
+<p>@release.OriginalFileName · @release.SizeBytes.ToString("N0") bytes · @release.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</p><p>@release.Changelog</p><p class="text-break">SHA-256: <code>@release.Sha256</code></p></details>
+</article>
+}
+@if (Model.Query.Page>1 || Model.HasNext) { <nav class="pagination-bar" aria-label="Release pages">@if (Model.Query.Page>1) { <a asp-route-productId="@Model.ProductId" asp-route-q="@Model.Query.Q" asp-route-status="@Model.Query.Status" asp-route-page="@(Model.Query.Page-1)">Previous</a> }<span>Page @Model.Query.Page</span>@if (Model.HasNext) { <a asp-route-productId="@Model.ProductId" asp-route-q="@Model.Query.Q" asp-route-status="@Model.Query.Status" asp-route-page="@(Model.Query.Page+1)">Next</a> }</nav> }

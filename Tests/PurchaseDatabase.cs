@@ -8,6 +8,7 @@ namespace LicenseManager.Tests;
 internal sealed class PurchaseDatabase : IAsyncDisposable
 {
     private readonly string path = Path.Combine(Path.GetTempPath(), $"license-purchase-{Guid.NewGuid():N}.db");
+    public string StoragePath => path + "-files";
     public string ConnectionString => new SqliteConnectionStringBuilder
     {
         DataSource = path, Pooling = false, DefaultTimeout = 2
@@ -39,6 +40,11 @@ internal sealed class PurchaseDatabase : IAsyncDisposable
     {
         // Tik šio testo sugeneruoti laikini failai; vietinė projekto DB niekada neatidaroma.
         foreach (string suffix in new[] { "", "-wal", "-shm" }) File.Delete(path + suffix);
+        if (Directory.Exists(StoragePath))
+        {
+            foreach (string file in Directory.GetFiles(StoragePath)) File.Delete(file);
+            Directory.Delete(StoragePath);
+        }
         return ValueTask.CompletedTask;
     }
 }

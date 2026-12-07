@@ -1,8 +1,2 @@
 @model OrderPaymentStatus
-@(Model switch
-{
-    OrderPaymentStatus.Pending => "Laukia apmokėjimo",
-    OrderPaymentStatus.Paid => "Apmokėtas",
-    OrderPaymentStatus.Cancelled => "Atšauktas",
-    _ => "Nežinoma būsena"
-})
+<span class="status-badge status-@Model">@(Model switch { OrderPaymentStatus.Pending => "Pending payment", OrderPaymentStatus.Paid => "Paid", OrderPaymentStatus.Cancelled => "Cancelled", _ => "Unknown" })</span>

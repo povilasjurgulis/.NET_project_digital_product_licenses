@@ -1,0 +1,24 @@
+@model AdminLicenseListViewModel
+@{ ViewData["Title"]="Licenses"; }
+<h1>Licenses</h1><p><a asp-action="Grant" class="btn btn-primary">Grant license</a></p>
+<form method="get" class="compact-filters">
+<div><label for="q">Product or plan</label><input id="q" name="q" value="@Model.Query.Q" maxlength="100" class="form-control" /></div>
+<div><label for="clientId">Customer ID</label><input id="clientId" name="clientId" value="@Model.Query.ClientId" maxlength="100" class="form-control" /></div>
+<div><label for="productId">Product ID</label><input id="productId" name="productId" value="@Model.Query.ProductId" type="number" min="1" class="form-control" /></div>
+<div><label for="status">Status</label><select id="status" name="status" class="form-select"><option value="all">All</option><option value="active" selected="@(Model.Query.Status=="active")">Active</option><option value="suspended" selected="@(Model.Query.Status=="suspended")">Suspended</option><option value="expired" selected="@(Model.Query.Status=="expired")">Expired</option><option value="limit" selected="@(Model.Query.Status=="limit")">Limit reached</option></select></div>
+<div><label for="pageSize">Page size</label><input id="pageSize" name="pageSize" type="number" min="1" max="100" value="@Model.Query.PageSize" class="form-control" /></div><button class="btn btn-primary">Filter</button></form>
+@if(Model.Items.Count==0) { <p class="empty-state">No licenses found.</p> }
+else
+{
+<form asp-action="Bulk" method="post" data-confirm="Apply this action to the selected licenses?">
+<div class="table-responsive"><table class="table"><thead><tr><th>Select</th><th>License / product</th><th>Customer</th><th>Status</th><th>Used / limit</th></tr></thead><tbody>
+@foreach(var l in Model.Items) { <tr><td><input type="checkbox" name="Ids" value="@l.LicenseId" aria-label="Select license @l.LicenseId" /></td><td><a asp-action="Details" asp-route-id="@l.LicenseId">#@l.LicenseId @l.OrderItem.Product.Name</a></td><td>@l.OrderItem.Order.ClientId</td><td>@(l.IsActive?"Active":"Suspended")<br />@(l.ExpiresAtUtc?.ToString("dd MMM yyyy, HH:mm") ?? "No expiry") UTC</td><td>@l.DownloadCount / @l.DownloadLimit</td></tr> }
+</tbody></table></div>
+<label for="bulkAction">Action (up to 100 licenses)</label><select id="bulkAction" name="Action" class="form-select"><option value="Suspend">Suspend</option><option value="Activate">Activate</option></select>
+<label for="bulkReason">Reason</label><input id="bulkReason" name="Reason" required maxlength="500" class="form-control" /><button class="btn btn-outline-danger">Apply to selected</button></form>
+}
+@if (Model.Query.Page > 1 || Model.HasNext)
+{
+<nav class="pagination-bar" aria-label="License pages">@if(Model.Query.Page>1) { <a href="@Url.Action("Index",new{q=Model.Query.Q,clientId=Model.Query.ClientId,productId=Model.Query.ProductId,status=Model.Query.Status,pageSize=Model.Query.PageSize,page=Model.Query.Page-1})">Previous</a> }<span>Page @Model.Query.Page</span>@if(Model.HasNext) { <a href="@Url.Action("Index",new{q=Model.Query.Q,clientId=Model.Query.ClientId,productId=Model.Query.ProductId,status=Model.Query.Status,pageSize=Model.Query.PageSize,page=Model.Query.Page+1})">Next</a> }</nav>
+}
+

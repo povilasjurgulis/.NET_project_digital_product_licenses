@@ -2,6 +2,24 @@ using System;
 
 public class License
 {
+    public DateTime? ExpiresAtUtc { get; private set; }
+    public string PlanName { get; private set; } = "Standartinis";
+    public string Revision { get; private set; } = Guid.NewGuid().ToString("N");
+
+    public License(OrderItem item, LicensePlan plan, DateTime utcNow) : this(item, plan.DownloadLimit)
+    {
+        if (plan.ValidityDays is <= 0) throw new ArgumentOutOfRangeException(nameof(plan));
+        PlanName = plan.Name;
+        ExpiresAtUtc = plan.ValidityDays.HasValue ? utcNow.AddDays(plan.ValidityDays.Value) : null;
+    }
+
+    public void ChangeExpiry(DateTime? utc)
+    {
+        ExpiresAtUtc = utc;
+        Revision = Guid.NewGuid().ToString("N");
+    }
+
+    public bool CanDownload(DateTime utcNow) => IsActive && DownloadCount < DownloadLimit && (!ExpiresAtUtc.HasValue || ExpiresAtUtc > utcNow);
     // Fields
     public int ProductId { get; private set; }
     public int LicenseId { get; private set; }
@@ -79,7 +97,7 @@ public class License
     // Metodai:
     public bool CanDownload()
     {
-        return IsActive && DownloadCount < DownloadLimit;
+        return CanDownload(DateTime.UtcNow);
     }
 
     public bool TryUseDownload()
@@ -90,22 +108,26 @@ public class License
         }
 
         DownloadCount++;
+        Revision = Guid.NewGuid().ToString("N");
         return true;
     }
 
     public void ResetDownloads()
     {
         DownloadCount = 0;
+        Revision = Guid.NewGuid().ToString("N");
     }
 
     public void Suspend()
     {
         IsActive = false;
+        Revision = Guid.NewGuid().ToString("N");
     }
 
     public void Activate()
     {
         IsActive = true;
+        Revision = Guid.NewGuid().ToString("N");
     }
 
     public void ChangeDownloadLimit(int newLimit)
@@ -116,5 +138,6 @@ public class License
         }
 
         DownloadLimit = newLimit;
+        Revision = Guid.NewGuid().ToString("N");
     }
 }

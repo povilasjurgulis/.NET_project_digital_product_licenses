@@ -1,41 +1,19 @@
-@model System.Collections.Generic.List<Product>
+@model CatalogListViewModel
+@{ ViewData["Title"] = "Store"; }
+<h1>Store</h1>
 
-@{
-    ViewData["Title"] = "Produktai";
-}
-
-<h1>Skaitmeniniai produktai</h1>
-
-@if (User.IsInRole("Admin"))
+<partial name="_CatalogFilters" model="Model" />
+@if(Model.Items.Count==0) { <p class="empty-state">No products match your filters.</p> }
+<div class="product-grid">
+@foreach(var product in Model.Items)
 {
-    <p>
-        <a asp-action="Create" class="btn btn-primary">
-            Pridėti produktą
-        </a>
-    </p>
+<article class="card product-card">
+<a asp-action="Details" asp-route-id="@product.Id" aria-label="@product.Name"><div class="product-cover"><img src="@product.CoverPath" alt="" /></div></a>
+<p class="eyebrow mt-3">@product.Category.Name · @product.Kind</p>
+<h2><a asp-action="Details" asp-route-id="@product.Id">@product.Name</a></h2>
+<p>@product.Compatibility</p>
+<p class="form-text">Plugins: @(string.IsNullOrEmpty(product.RequiredPlugins) ? "None required" : product.RequiredPlugins)</p>
+<div class="d-flex justify-content-between align-items-center gap-2"><strong>@product.Price.ToString("N2") EUR</strong><a asp-controller="Orders" asp-action="Checkout" asp-route-productId="@product.Id" class="btn btn-primary">Buy now</a></div>
+</article>
 }
-
-<table class="table">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Pavadinimas</th>
-            <th>Kaina, EUR</th>
-            <th>Pirkimas</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var product in Model)
-        {
-            <tr>
-                <td>@product.Id</td>
-                <td>@product.Name</td>
-                <td>@product.Price.ToString("0.00")</td>
-                <td><a asp-controller="Orders" asp-action="Checkout" asp-route-productId="@product.Id" class="btn btn-primary">Pirkti</a></td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-<p>Produktų skaičius: @Model.Count</p>
+</div><partial name="_CatalogPagination" model="Model" />

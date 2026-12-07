@@ -1,0 +1,20 @@
+@model CategoryListViewModel
+@{ ViewData["Title"] = "Categories"; }
+<h1>Categories</h1><p>Archiving hides the category’s products from new purchases.</p>
+<form method="get" class="compact-filters"><div><label for="q">Search</label><input id="q" name="q" value="@Model.Query.Q" maxlength="100" class="form-control" /></div><button class="btn btn-primary">Search</button></form>
+<form asp-action="Create" method="post" class="surface mb-4"><label for="newName">New category</label><input id="newName" name="Name" maxlength="100" required class="form-control" /><button class="btn btn-primary">Create</button></form>
+@if(Model.Items.Count == 0) { <p class="empty-state">No categories found.</p> }
+@foreach(var category in Model.Items)
+{
+<article class="surface mb-3"><p>#@category.Id · @(category.IsArchived ? "Archived" : "Active")</p>
+<form asp-action="Edit" asp-route-id="@category.Id" method="post"><label for="name-@category.Id">Name</label><input id="name-@category.Id" name="Name" value="@category.Name" required maxlength="100" class="form-control" /><button class="btn btn-outline-primary">Rename</button></form>
+@if(!category.IsArchived) { <form asp-action="Archive" asp-route-id="@category.Id" method="post" data-confirm="Archive this category and hide its products from new purchases?"><button class="btn btn-outline-danger">Archive</button></form> }
+</article>
+}
+@if (Model.Query.Page > 1 || Model.HasNext)
+{
+<nav class="pagination-bar" aria-label="Category pages">
+@if(Model.Query.Page>1) { <a asp-route-q="@Model.Query.Q" asp-route-page="@(Model.Query.Page-1)">Previous</a> }<span>Page @Model.Query.Page</span>
+@if(Model.HasNext) { <a asp-route-q="@Model.Query.Q" asp-route-page="@(Model.Query.Page+1)">Next</a> }</nav>
+}
+

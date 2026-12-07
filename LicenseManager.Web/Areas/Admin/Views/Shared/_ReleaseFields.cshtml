@@ -1,0 +1,4 @@
+@model ReleaseForm
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<label asp-for="VersionLabel"></label><input asp-for="VersionLabel" class="form-control" />
+<label asp-for="Changelog"></label><textarea asp-for="Changelog" rows="5" class="form-control"></textarea>

@@ -7,19 +7,19 @@ namespace LicenseManager.Web.Services;
 public class PurchaseService : IPurchaseService
 {
     private readonly AppDbContext _context;
+    private readonly TimeProvider _clock;
 
-    private const int InitialDownloadLimit = 3;
-
-    public PurchaseService(AppDbContext context)
+    public PurchaseService(AppDbContext context, TimeProvider? clock = null)
     {
         _context = context;
+        _clock = clock ?? TimeProvider.System;
     }
 
     public Task<CheckoutViewModel?> GetCheckoutAsync(int productId)
     {
         return _context.Products
             .AsNoTracking()
-            .Where(product => product.Id == productId)
+            .Where(product => product.Id == productId && !product.IsArchived && !product.Category.IsArchived && !product.DefaultLicensePlan.IsArchived)
             .Select(product => new CheckoutViewModel
             {
                 ProductId = product.Id,
@@ -37,7 +37,7 @@ public class PurchaseService : IPurchaseService
 
         Product? product = await _context.Products
             .AsNoTracking()
-            .SingleOrDefaultAsync(product => product.Id == productId);
+            .SingleOrDefaultAsync(product => product.Id == productId && !product.IsArchived && !product.Category.IsArchived && !product.DefaultLicensePlan.IsArchived);
 
         if (product is null)
         {
@@ -89,6 +89,7 @@ public class PurchaseService : IPurchaseService
         {
             OrderId = order.OrderId,
             CreatedAtUtc = order.OrderCreationDate,
+            Origin = order.Origin,
             PaymentStatus = order.PaymentStatus,
 
             Items = order.Items
@@ -110,6 +111,9 @@ public class PurchaseService : IPurchaseService
 
         Order? order = await _context.Orders
             .Include(order => order.Items)
+                .ThenInclude(item => item.Product).ThenInclude(product => product.DefaultLicensePlan)
+            .Include(order => order.Items)
+                .ThenInclude(item => item.Product).ThenInclude(product => product.Category)
             .SingleOrDefaultAsync(order =>
                 order.OrderId == orderId &&
                 order.ClientId == clientId);
@@ -129,7 +133,7 @@ public class PurchaseService : IPurchaseService
             return PurchaseOutcome.AlreadyCancelled;
         }
 
-        if (order.Items.Count == 0)
+        if (order.Items.Count == 0 || order.Items.Any(x => x.Product.IsArchived || x.Product.Category.IsArchived || x.Product.DefaultLicensePlan.IsArchived))
         {
             return PurchaseOutcome.InvalidState;
         }
@@ -140,7 +144,7 @@ public class PurchaseService : IPurchaseService
         {
             License license = new License(
                 item,
-                InitialDownloadLimit);
+                item.Product.DefaultLicensePlan, _clock.GetUtcNow().UtcDateTime);
 
             _context.Licenses.Add(license);
         }
@@ -247,12 +251,16 @@ public class PurchaseService : IPurchaseService
             .Select(license => new MyLicenseViewModel
             {
                 LicenseId = license.LicenseId,
+                ProductId = license.ProductId,
+                CoverPath = license.OrderItem.Product.CoverPath,
+                Origin = license.OrderItem.Order.Origin,
                 OrderId = license.OrderItem.OrderId,
                 ProductName = license.OrderItem.Product.Name,
                 LicenseKey = license.LicenseKey,
                 IsActive = license.IsActive,
                 DownloadCount = license.DownloadCount,
-                DownloadLimit = license.DownloadLimit
+                DownloadLimit = license.DownloadLimit,
+                ExpiresAtUtc = license.ExpiresAtUtc, PlanName = license.PlanName
             });
 
     private async Task<PurchaseOutcome> SaveActionAsync(
@@ -317,7 +325,7 @@ public class PurchaseService : IPurchaseService
         if (string.IsNullOrWhiteSpace(clientId))
         {
             throw new ArgumentException(
-                "Nenurodytas kliento ID.",
+                "A customer ID is required.",
                 nameof(clientId));
         }
     }

@@ -1,8 +1,32 @@
-@model MyLicenseViewModel
-@{ ViewData["Title"] = "Licencijos informacija"; }
-<h1>@Model.ProductName licencija</h1>
-<p>Būsena: <strong>@(Model.IsActive ? "Aktyvi" : "Sustabdyta")</strong></p>
-<p>Licencijos raktas: <code class="text-break">@Model.LicenseKey</code></p>
-<p>Atsisiuntimų skaitiklis: @Model.DownloadCount / @Model.DownloadLimit</p>
-<a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">Užsakymas #@Model.OrderId</a> |
-<a asp-action="Index">Mano licencijos</a>
+@model ClientLicenseDetailsViewModel
+@{ ViewData["Title"] = "License details"; var license = Model.License; }
+<a class="back-link" asp-action="Index">← My Library</a>
+<div class="page-heading"><div><p class="eyebrow">License details</p><h1>@license.ProductName</h1></div>
+<span class="status-badge">@license.Download.Status</span></div>
+<section class="surface license-summary">
+<div><span class="help-label">Remaining downloads</span><strong class="counter-value">@license.Download.Remaining</strong><small>Counts transfer starts.</small></div>
+<div><span class="help-label">Plan</span><strong>@license.PlanName</strong></div>
+<div><span class="help-label">Expires (UTC)</span><strong>@(license.ExpiresAtUtc?.ToString("dd MMM yyyy, HH:mm") ?? "No expiry")</strong></div>
+<div><form asp-controller="Downloads" asp-action="Issue" asp-route-id="@license.LicenseId" method="post"><button class="btn btn-primary" disabled="@(!license.Download.CanDownload)">Download ZIP</button></form></div>
+</section>
+@if (license.Download.Reason is string reason) { <p class="availability-reason mt-3" role="status">@reason</p> }
+<partial name="_DownloadHelp" />
+<details class="technical-details"><summary>License key</summary><code class="text-break">@license.LicenseKey</code></details>
+<p class="secondary-links"><a asp-controller="Orders" asp-action="Details" asp-route-id="@license.OrderId">Order details</a><a asp-controller="Downloads" asp-action="History" asp-route-licenseId="@license.LicenseId">Download History</a></p>
+<section id="versions">
+<h2>Versions</h2>
+<form method="get" class="compact-filters"><div class="search-control"><label for="q">Find a version</label><input id="q" name="q" value="@Model.Releases.Query.Q" maxlength="100" class="form-control" placeholder="Version or release notes" /></div><button class="btn btn-outline-primary">Filter</button></form>
+@if (Model.Releases.Items.Count == 0) { <p class="empty-state">No published versions match your search.</p> }
+@foreach (var release in Model.Releases.Items)
+{
+<article class="surface version-row">
+<div><h3>@release.VersionLabel</h3><span class="help-label">@release.PublishedAtUtc?.ToString("dd MMM yyyy, HH:mm") UTC · @release.SizeBytes.ToString("N0") bytes</span>
+@if (!string.IsNullOrEmpty(release.Changelog)) { <details class="technical-details"><summary>Release notes</summary><p>@release.Changelog</p></details> }</div>
+<form asp-controller="Downloads" asp-action="Issue" asp-route-id="@license.LicenseId" method="post"><input type="hidden" name="releaseId" value="@release.Id" /><button class="btn btn-outline-primary" disabled="@(!license.Download.CanDownload)" aria-label="Download ZIP version @release.VersionLabel">Download ZIP</button></form>
+</article>
+}
+@if (Model.Releases.Query.Page > 1 || Model.Releases.HasNext)
+{
+<nav class="pagination-bar" aria-label="Version pages">@if (Model.Releases.Query.Page > 1) { <a asp-route-id="@license.LicenseId" asp-route-q="@Model.Releases.Query.Q" asp-route-page="@(Model.Releases.Query.Page-1)" asp-fragment="versions">Previous</a> }<span>Page @Model.Releases.Query.Page</span>@if (Model.Releases.HasNext) { <a asp-route-id="@license.LicenseId" asp-route-q="@Model.Releases.Query.Q" asp-route-page="@(Model.Releases.Query.Page+1)" asp-fragment="versions">Next</a> }</nav>
+}
+</section>

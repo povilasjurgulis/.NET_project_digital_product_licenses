@@ -1,0 +1,21 @@
+@model AdminLicenseDetailsViewModel
+@{ ViewData["Title"]="License details"; var l=Model.License; }
+<h1>License #@l.LicenseId</h1><p>@l.OrderItem.Product.Name · customer @l.OrderItem.Order.ClientId · @(l.OrderItem.Order.Origin==OrderOrigin.AdminGrant?"Admin grant":"Purchase")</p>
+<p>Plan: @l.PlanName · @(l.IsActive?"Active":"Suspended") · counter @l.DownloadCount / @l.DownloadLimit</p>
+<p>Expires @(l.ExpiresAtUtc?.ToString("dd MMM yyyy, HH:mm") ?? "no expiry") UTC</p>
+<p>Counter resets preserve the license key and history.</p>
+<form method="post" asp-antiforgery="true" class="surface" data-confirm="Apply this license change? It will be recorded in the audit log.">
+<label for="reason">Reason</label><textarea id="reason" name="Reason" required maxlength="500" class="form-control"></textarea>
+<div class="d-flex flex-wrap gap-2 my-3"><button asp-action="Suspend" asp-route-id="@l.LicenseId" class="btn btn-outline-danger">Suspend</button><button asp-action="Activate" asp-route-id="@l.LicenseId" class="btn btn-outline-primary">Activate</button><button asp-action="Reset" asp-route-id="@l.LicenseId" class="btn btn-outline-secondary">Reset counter</button></div>
+<label for="limit">New download limit</label><input id="limit" name="DownloadLimit" value="@l.DownloadLimit" type="number" min="0" max="1000000" class="form-control" /><button asp-action="Limit" asp-route-id="@l.LicenseId" class="btn btn-outline-primary">Update limit</button>
+<label for="expiry">Expiry (UTC, leave blank for no expiry)</label><input id="expiry" name="ExpiresAtUtc" value="@l.ExpiresAtUtc?.ToString("yyyy-MM-ddTHH:mm")" type="datetime-local" class="form-control" /><button asp-action="Expiry" asp-route-id="@l.LicenseId" class="btn btn-outline-primary">Update expiry</button>
+</form>
+<h2>Activity</h2>
+@if(Model.History.Items.Count==0) { <p>No activity yet.</p> }
+@foreach(var entry in Model.History.Items) { <article class="surface mb-3"><strong>@entry.Action</strong><p>@entry.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm:ss") UTC · @entry.ActorUserId</p><p>@entry.Reason</p><details class="technical-details"><summary>Change details</summary><p>Before: @entry.Before</p><p>After: @entry.After</p></details></article> }
+@if (Model.History.Query.Page > 1 || Model.History.HasNext)
+{
+<nav class="pagination-bar" aria-label="History pages">@if(Model.History.Query.Page>1) { <a asp-route-id="@l.LicenseId" asp-route-page="@(Model.History.Query.Page-1)">Previous</a> }<span>Page @Model.History.Query.Page</span>@if(Model.History.HasNext) { <a asp-route-id="@l.LicenseId" asp-route-page="@(Model.History.Query.Page+1)">Next</a> }</nav>
+}
+
+<a asp-action="Index">All licenses</a>

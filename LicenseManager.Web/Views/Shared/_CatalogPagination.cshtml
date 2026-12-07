@@ -1,0 +1,10 @@
+@model CatalogListViewModel
+@if (Model.Query.Page > 1 || Model.HasNext)
+{
+<nav class="pagination-bar" aria-label="Store pages">
+@if(Model.Query.Page>1) { <a href="@Url.Action("Index", new {q=Model.Query.Q,categoryId=Model.Query.CategoryId,compatibility=Model.Query.Compatibility,sort=Model.Query.Sort,archived=Model.Query.Archived,pageSize=Model.Query.PageSize,page=Model.Query.Page-1})">Previous</a> }
+<span>Page @Model.Query.Page</span>
+@if(Model.HasNext) { <a href="@Url.Action("Index", new {q=Model.Query.Q,categoryId=Model.Query.CategoryId,compatibility=Model.Query.Compatibility,sort=Model.Query.Sort,archived=Model.Query.Archived,pageSize=Model.Query.PageSize,page=Model.Query.Page+1})">Next</a> }
+</nav>
+}
+

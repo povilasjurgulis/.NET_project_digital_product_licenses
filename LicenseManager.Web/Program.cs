@@ -15,7 +15,7 @@ string databasePath = Path.Combine(
 
 // Užregistruojamas AppDbContext, kad jį būtų galima naudoti kitose klasėse (pvz., Controller).
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite($"Data Source={databasePath}")); // Nurodoma, kad bus naudojama SQLite DB.
+    options.UseSqlite($"Data Source={databasePath};Default Timeout=5")); // Ribotas SQLite užrakto laukimas.
 
 // Konfigūruojame naudotojų registraciją, prisijungimą ir roles: 
 builder.Services
@@ -30,10 +30,27 @@ builder.Services
 
 builder.Services.AddRazorPages();
 builder.Services.AddScoped<IPurchaseService, PurchaseService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<AuditService>();
+builder.Services.AddScoped<AuditReader>();
+builder.Services.AddScoped<ProductAdminService>();
+builder.Services.AddScoped<CatalogService>();
+builder.Services.AddScoped<CategoryService>();
+builder.Services.Configure<FileStorageOptions>(builder.Configuration.GetSection("FileStorage"));
+builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
+builder.Services.AddScoped<ReleaseService>();
+builder.Services.AddScoped<LicensePlanService>();
+builder.Services.AddScoped<LicenseAdminService>();
+builder.Services.AddScoped<DownloadService>();
+builder.Services.AddScoped<LibraryService>();
+long uploadLimit = Math.Clamp(builder.Configuration.GetValue<long?>("FileStorage:MaxUploadBytes") ?? 100L * 1024 * 1024, 4, 100L * 1024 * 1024);
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options => options.MultipartBodyLengthLimit = uploadLimit + 1024 * 1024);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = uploadLimit + 1024 * 1024);
 
 var app = builder.Build();
 
-app.UseRequestLocalization("lt-LT"); // Nustato lietuvišką skaičių formatą
+app.UseRequestLocalization("en-GB"); // Consistent English UI and number formatting; stored UTC values are unchanged.
 
 
 // Configure the HTTP request pipeline.

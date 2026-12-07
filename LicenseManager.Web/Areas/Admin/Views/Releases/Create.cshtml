@@ -1,0 +1,7 @@
+@model ReleaseForm
+@{ ViewData["Title"]="Upload ZIP"; }
+<h1>Upload ZIP</h1><p>ZIP only, up to 100 MB.</p>
+<form method="post" enctype="multipart/form-data" asp-antiforgery="true" class="surface">
+<partial name="_ReleaseFields" model="Model" />
+<label asp-for="File">ZIP file</label><input asp-for="File" type="file" accept=".zip,application/zip" required class="form-control" />
+<button type="submit" class="btn btn-primary">Upload draft</button></form>

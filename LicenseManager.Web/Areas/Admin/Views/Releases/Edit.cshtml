@@ -1,0 +1,4 @@
+@model ReleaseForm
+@{ ViewData["Title"]="Edit release"; }
+<h1>Edit release</h1><p>Draft metadata only. To change the ZIP, upload a new release.</p>
+<form method="post" asp-antiforgery="true" class="surface"><partial name="_ReleaseFields" model="Model" /><button class="btn btn-primary">Save</button></form>

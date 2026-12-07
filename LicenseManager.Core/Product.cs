@@ -2,6 +2,16 @@ using System;
 
 public class Product
 {
+    public string Description { get; set; } = "";
+    public int CategoryId { get; set; } = 1;
+    public Category Category { get; private set; } = null!;
+    public string Kind { get; set; } = "Presetai";
+    public string Compatibility { get; set; } = "After Effects";
+    public string RequiredPlugins { get; set; } = "";
+    public string CoverPath { get; set; } = "/images/product-cover.svg";
+    public bool IsArchived { get; set; }
+    public int DefaultLicensePlanId { get; set; } = 1;
+    public LicensePlan DefaultLicensePlan { get; private set; } = null!;
     public int Id{ get; set;}
     public string Name{ get; set; }
     public decimal Price{ get; set; }

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+public enum OrderOrigin { Purchase, AdminGrant }
+
 public class Order
 {
     private readonly List<OrderItem> _items = new();
@@ -9,11 +11,12 @@ public class Order
     public string ClientId { get; private set; }
     public DateTime OrderCreationDate { get; private set; }
     public OrderPaymentStatus PaymentStatus { get; private set; }
+    public OrderOrigin Origin { get; private set; }
 
     // Sąrašą galima peržiūrėti, o eilutes prideda AddItem().
     public IReadOnlyList<OrderItem> Items => _items.AsReadOnly();
 
-    public Order(string newClientId)
+    public Order(string newClientId, OrderOrigin origin = OrderOrigin.Purchase)
     {
         if (string.IsNullOrWhiteSpace(newClientId))
         {
@@ -23,6 +26,7 @@ public class Order
         }
 
         ClientId = newClientId;
+        Origin = origin;
         OrderCreationDate = DateTime.UtcNow;
         PaymentStatus = OrderPaymentStatus.Pending;
 

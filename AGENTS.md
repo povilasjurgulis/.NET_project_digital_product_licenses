@@ -6,13 +6,15 @@ Tai esamas pradedančiojo .NET projektas, plečiamas į skaitmeninių produktų 
 
 Aktyvų etapą nustato naudotojo užduotis. Promptas 0 yra tik pradinė patikra ir dokumentacija: jame nepradėk pirkimo registravimo ar kitų funkcijų įgyvendinimo. Promptą 1 pradėk tik gavęs atskirą užduotį. Neužregistruota pirkimo paslauga nėra veikiantis pirkimo scenarijus.
 
+Blokas A užbaigtas. Aktyvi užduotis prieš bloką B: angliškas, glaustesnis CreatorVault UI ir tiesioginis saugus atsisiuntimas iš My Library. Bloko B nepradėk. Išlaikyk upload → draft → publish eigą; nepaskelbta versija nėra backend gedimas, jos automatiškai nepublikuok.
+
 ## Architektūra ir apimtis
 
 - Išlaikyk .NET 10, MVC/Razor, EF Core, SQLite ir Identity; saugok dabartinius duomenis ir veikiančias funkcijas. Naujas priklausomybes dėk tik konkrečiam poreikiui, neperkurk į React ar mikroservisus.
 - Jokio kodo kiekiui skirto dubliavimo, neveikiančių endpointų, tuščių paslaugų, nenaudojamų DTO ar blanket Identity scaffolding. Į daugiau nei 5000 naudojamų C# eilučių tikslą neįeina Tests, Migrations, ModelSnapshot, obj/bin, generated failai, konsolinis prototipas, tools, HTML/Razor/CSS/JS, komentarai ir tuščios eilutės. Atskirk kompiliuojamą, bet prie veikiančio scenarijaus neprijungtą kodą; skliaustų eilutės nėra papildomas funkcionalumas.
 - Įgyvendink tik aktyvų etapą nuo modelio iki veikiančio UI. Nestok vien ties planu ar kodo pavyzdžiais. Nedirbk lygiagrečiai prie kito etapo toje pačioje šakoje.
 - Verslo taisyklės paslaugose / Core; ploni valdikliai. Nenaudok generic repository virš EF Core vien dėl architektūros. MVC ir API turi naudoti tas pačias verslo taisykles.
-- UI lietuvių kalba; klasės ir metodai anglų kalba. Išlaikyk Bootstrap ir Razor; naują CreatorVault UI kurk jam skirtame etape. Mokėjimas akademinėje versijoje imituojamas, tai aiškiai parašyk UI.
+- Visa naudotojui matoma UI anglų kalba: klientas, Admin, Identity, validacija ir paslaugų pranešimai. Naudok nuoseklų en-GB datų / skaičių formatą, laikus žymėk UTC. Neversti ir neperrašyti saugomo naudotojų turinio. Dokumentaciją ir galutinę ataskaitą palik lietuvių kalba. Klasės ir metodai anglų kalba. Išlaikyk Bootstrap / Razor bei tamsų violetinį CreatorVault dizainą. UI trumpai žymėk „Simulated payment — no real charges“.
 
 ## Saugumas ir duomenys
 

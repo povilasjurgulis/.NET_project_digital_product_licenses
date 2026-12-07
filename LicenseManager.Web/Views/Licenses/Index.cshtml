@@ -1,40 +1,46 @@
 @model LicenseListViewModel
-@{ ViewData["Title"] = "Mano licencijos"; }
-<h1>Mano licencijos</h1>
-<form method="get" asp-action="Index" class="mb-3">
-    <label for="Search">Produktas</label>
-    <input asp-for="Search" maxlength="100" class="form-control" />
-    <label for="IsActive">Būsena</label>
-    <select asp-for="IsActive" class="form-select">
-        <option value="">Visos</option><option value="true">Aktyvios</option><option value="false">Sustabdytos</option>
-    </select>
-    <button class="btn btn-outline-primary mt-2" type="submit">Filtruoti</button>
+@{ ViewData["Title"] = "My Library"; }
+<div class="page-heading"><h1>My Library</h1><a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary">Browse Store</a></div>
+<form method="get" asp-action="Index" class="compact-filters" role="search">
+<div class="search-control"><label for="Search">Search products</label><input asp-for="Search" maxlength="100" placeholder="Product name" class="form-control" /></div>
+<div><label for="IsActive">License status</label><select asp-for="IsActive" class="form-select"><option value="">All licenses</option><option value="true">Active</option><option value="false">Suspended</option></select></div>
+<button class="btn btn-outline-primary" type="submit">Filter</button>
+@if (!string.IsNullOrEmpty(Model.Search) || Model.IsActive.HasValue) { <a asp-action="Index">Clear filters</a> }
 </form>
 @if (Model.Items.Count == 0)
 {
-    <p>Šiame puslapyje licencijų nėra. Licencija išduodama po imituoto apmokėjimo.</p>
-    <a asp-controller="Products" asp-action="Index">Rinktis produktą</a>
+<section class="empty-state"><h2>No products found</h2><p>Your purchased products will appear here.</p><a asp-controller="Products" asp-action="Index" class="btn btn-primary">Explore the Store</a></section>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table">
-            <thead><tr><th>Produktas</th><th>Būsena</th><th>Užsakymas</th><th>Licencija</th></tr></thead>
-            <tbody>
-            @foreach (var license in Model.Items)
-            {
-                <tr>
-                    <td>@license.ProductName</td><td>@(license.IsActive ? "Aktyvi" : "Sustabdyta")</td>
-                    <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@license.OrderId">#@license.OrderId</a></td>
-                    <td><a asp-action="Details" asp-route-id="@license.LicenseId">Peržiūrėti licenciją</a></td>
-                </tr>
-            }
-            </tbody>
-        </table>
-    </div>
+<div class="library-list">
+@foreach (var license in Model.Items)
+{
+<article class="library-card" aria-labelledby="product-@license.LicenseId">
+<img class="library-cover" src="@license.CoverPath" alt="" />
+<div class="library-product"><h2 id="product-@license.LicenseId">@license.ProductName</h2>
+<span class="status-badge @(license.Download.Status == "Active" ? "status-Paid" : "status-Pending")">@license.Download.Status</span>
+<p class="download-count">Remaining downloads: <strong>@license.Download.Remaining</strong> <span class="help-label">· counts transfer starts</span></p>
+@if (license.Download.Reason is string reason) { <p class="availability-reason" role="status">@reason</p> }
+<nav class="secondary-links" aria-label="Links for @license.ProductName">
+<a asp-action="Details" asp-route-id="@license.LicenseId">License details</a>
+<a asp-controller="Orders" asp-action="Details" asp-route-id="@license.OrderId">Order details</a>
+<a asp-action="Details" asp-route-id="@license.LicenseId" asp-fragment="versions">View versions</a>
+</nav></div>
+<form class="library-download" asp-controller="Downloads" asp-action="Issue" asp-route-id="@license.LicenseId" method="post">
+<input type="hidden" name="fromLibrary" value="true" />
+<button type="submit" class="btn btn-primary" disabled="@(!license.Download.CanDownload)" aria-label="Download ZIP for @license.ProductName">Download ZIP</button>
+</form>
+</article>
 }
-<nav aria-label="Licencijų puslapiai">
-    @if (Model.Page > 1) { <a asp-action="Index" asp-route-search="@Model.Search" asp-route-isActive="@Model.IsActive" asp-route-page="@(Model.Page - 1)">Ankstesnis</a> }
-    <span>Puslapis @Model.Page</span>
-    @if (Model.HasNext) { <a asp-action="Index" asp-route-search="@Model.Search" asp-route-isActive="@Model.IsActive" asp-route-page="@(Model.Page + 1)">Kitas</a> }
+</div>
+<partial name="_DownloadHelp" />
+}
+@if (Model.Page > 1 || Model.HasNext)
+{
+<nav class="pagination-bar" aria-label="Library pages">
+@if (Model.Page > 1) { <a asp-action="Index" asp-route-search="@Model.Search" asp-route-isActive="@Model.IsActive" asp-route-page="@(Model.Page - 1)">Previous</a> }
+<span>Page @Model.Page</span>
+@if (Model.HasNext) { <a asp-action="Index" asp-route-search="@Model.Search" asp-route-isActive="@Model.IsActive" asp-route-page="@(Model.Page + 1)">Next</a> }
 </nav>
+}

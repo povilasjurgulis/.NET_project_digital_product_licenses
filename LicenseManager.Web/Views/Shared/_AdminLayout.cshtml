@@ -1,0 +1,21 @@
+@{
+    Layout = "/Views/Shared/_Layout.cshtml";
+    string current = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    bool Active(string controller) => current == controller || controller == "Products" && current == "Releases";
+}
+<div class="admin-shell">
+<aside class="admin-sidebar" aria-label="Admin navigation">
+<a class="back-to-store" asp-area="" asp-controller="Products" asp-action="Index">← Back to Store</a>
+<p class="nav-group-label">Catalog</p>
+<a class="@(Active("Products") ? "active" : "")" aria-current="@(Active("Products") ? "page" : null)" asp-area="Admin" asp-controller="Products" asp-action="Index">Products &amp; releases</a>
+<a class="@(Active("Categories") ? "active" : "")" aria-current="@(Active("Categories") ? "page" : null)" asp-area="Admin" asp-controller="Categories" asp-action="Index">Categories</a>
+<p class="nav-group-label">Access</p>
+<a class="@(Active("LicensePlans") ? "active" : "")" aria-current="@(Active("LicensePlans") ? "page" : null)" asp-area="Admin" asp-controller="LicensePlans" asp-action="Index">License plans</a>
+<a class="@(Active("Licenses") ? "active" : "")" aria-current="@(Active("Licenses") ? "page" : null)" asp-area="Admin" asp-controller="Licenses" asp-action="Index">Licenses</a>
+<p class="nav-group-label">Activity</p>
+<a class="@(Active("Downloads") ? "active" : "")" aria-current="@(Active("Downloads") ? "page" : null)" asp-area="Admin" asp-controller="Downloads" asp-action="Index">Download History</a>
+<a class="@(Active("Audit") ? "active" : "")" aria-current="@(Active("Audit") ? "page" : null)" asp-area="Admin" asp-controller="Audit" asp-action="Index">Audit log</a>
+</aside>
+<section class="admin-content">@RenderBody()</section>
+</div>
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }

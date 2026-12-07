@@ -1,56 +1,46 @@
-﻿<!DOCTYPE html>
-<html lang="lt">
+@{
+    string area = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
+    string controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    bool Active(string name) => area == "" && controller == name;
+}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - LicenseManager.Web</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/LicenseManager.Web.styles.css" asp-append-version="true" />
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="referrer" content="no-referrer" />
+<title>@ViewData["Title"] · CreatorVault</title>
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">LicenseManager.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Išskleisti navigaciją">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Pradžia</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Products" asp-action="Index">Produktai</a>
-                        </li>
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Orders" asp-action="Index">Mano užsakymai</a></li>
-                            <li class="nav-item"><a class="nav-link text-dark" asp-area="" asp-controller="Licenses" asp-action="Index">Mano licencijos</a></li>
-                        }
-                    </ul>
-                    <partial name="_LoginPartial" />
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - LicenseManager.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privatumas</a>
-        </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
-</body>
-</html>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="site-header">
+<nav class="navbar navbar-expand-lg container" aria-label="Main navigation">
+<a class="navbar-brand" asp-area="" asp-controller="Products" asp-action="Index"><span class="brand-mark" aria-hidden="true">C</span> CreatorVault</a>
+<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+<div class="collapse navbar-collapse" id="mainNavigation">
+<ul class="navbar-nav me-auto">
+<li><a class="nav-link @(Active("Products") ? "active" : "")" aria-current="@(Active("Products") ? "page" : null)" asp-area="" asp-controller="Products" asp-action="Index">Store</a></li>
+@if (User.Identity?.IsAuthenticated == true)
+{
+<li><a class="nav-link @(Active("Licenses") ? "active" : "")" aria-current="@(Active("Licenses") ? "page" : null)" asp-area="" asp-controller="Licenses" asp-action="Index">My Library</a></li>
+<li><a class="nav-link @(Active("Orders") ? "active" : "")" aria-current="@(Active("Orders") ? "page" : null)" asp-area="" asp-controller="Orders" asp-action="Index">Orders</a></li>
+}
+</ul>
+@if (User.IsInRole("Admin"))
+{
+<a class="btn btn-outline-primary admin-entry @(area == "Admin" ? "active" : "")" aria-current="@(area == "Admin" ? "page" : null)" asp-area="Admin" asp-controller="Products" asp-action="Index">Admin</a>
+}
+<partial name="_LoginPartial" />
+</div>
+</nav>
+</header>
+<main id="content" class="container page-content" tabindex="-1">
+@if (TempData["Message"] is string message) { <div class="alert alert-info" role="status">@message</div> }
+@RenderBody()
+</main>
+<footer class="site-footer container"><span>CreatorVault</span><a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a></footer>
+<script src="~/lib/jquery/dist/jquery.min.js"></script><script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body></html>

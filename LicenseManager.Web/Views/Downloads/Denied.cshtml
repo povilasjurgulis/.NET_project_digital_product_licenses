@@ -1,0 +1,5 @@
+@model DownloadResult
+@{ ViewData["Title"]="Download unavailable"; }
+<h1>Download unavailable</h1><p class="alert alert-warning" role="alert">@DownloadMessages.Describe(Model)</p>
+<p>No download was used.</p>
+<a asp-controller="Licenses" asp-action="Index" class="btn btn-primary">My Library</a> <a asp-action="History">Download History</a>

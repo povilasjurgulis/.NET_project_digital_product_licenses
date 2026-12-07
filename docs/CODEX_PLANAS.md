@@ -1,5 +1,7 @@
 # Skaitmeninių produktų platforma: įgyvendinimo planas ir Codex promptai
 
+**Naujausia UI taisyklė (naudotojo pavedimas prieš B bloką):** visa klientų, Admin ir Identity UI anglų kalba, įskaitant validaciją ir paslaugų pranešimus; en-GB formatas ir UTC žymos. Ši taisyklė pakeičia žemiau esančius istorinius lietuviško UI reikalavimus. Dokumentacija / galutinės ataskaitos lieka lietuviškos, saugomas naudotojų turinys neverčiamas. My Library turi tiesioginį apsaugotą Download ZIP, o upload → draft → publish lieka atskiri veiksmai. Blokas B dar neaktyvus.
+
 **Failų pavadinimai ir vieta projekte:**
 
 - Šis planas: `docs/CODEX_PLANAS.md`.
@@ -93,7 +95,7 @@ Darbinis vardas UI – **CreatorVault**. Projekto akademinį pavadinimą palikti
 - Nereikalingi milžiniški landing page tekstai ir dekoratyvūs dashboard elementai. Veiksmai turi būti aiškūs.
 - Išlaikyti MVC / Razor ir esamą Bootstrap, pridėti savą CSS. Paprastas JS ten, kur reikia dialogų, filtrų ar API rakto kopijavimo. Jokio privalomo Node build pipeline.
 - Mobilus išdėstymas, klaviatūros fokusas, klaidų pranešimai, tuščios būsenos, neaktyvių mygtukų priežastys. Kortelių ir lentelių struktūrą naudoti pagal turinį.
-- UI lietuvių kalba; klasės ir metodai anglų kalba. Apmokėjimo vietose aiškiai rašyti, kad tai imitacija.
+- UI anglų kalba; klasės ir metodai anglų kalba. Apmokėjimo vietose trumpai rodyti „Simulated payment — no real charges“. Saugomą naudotojų turinį palikti originalo kalba.
 
 ## 5. Kaip dirbti per VS Code
 
@@ -169,7 +171,7 @@ Build, testai, STATUS ir konkretūs naršyklės žingsniai privalomi. Toliau kre
 ## 8. Promptas 2 – UI pagrindas ir vieninga navigacija
 
 ```text
-Perskaityk AGENTS ir STATUS. Sukurk CreatorVault UI pagrindą ant veikiančio MVC projekto, išsaugodamas funkcijas. Tai grafito #0B0F14 ir violetinio #8B5CF6 akcento kūrybinių resursų platforma. UI lietuvių kalba, prieinamas kontrastas.
+Perskaityk AGENTS ir STATUS. Sukurk CreatorVault UI pagrindą ant veikiančio MVC projekto, išsaugodamas funkcijas. Tai grafito #0B0F14 ir violetinio #8B5CF6 akcento kūrybinių resursų platforma. UI anglų kalba, prieinamas kontrastas.
 
 Sukurk vieningus spalvų, tarpų, tipografijos ir formų CSS kintamuosius. Atnaujink bendrą Layout, prisijungimo nuorodas, katalogą, produkto kūrimo formą, checkout, užsakymo ir mano licencijų puslapius. Naudok esamą Bootstrap ir savą CSS, nepridėk React / Tailwind / Node build poreikio. Administratoriui paruošk bendrą atskirą layout ir šoninę navigaciją, bet nerodyk neveikiančių modulių kaip veikiančių.
 

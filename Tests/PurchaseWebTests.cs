@@ -17,6 +17,17 @@ namespace LicenseManager.Tests;
 public class PurchaseWebTests
 {
     [Fact]
+    public async Task Logout_removes_access_to_private_pages()
+    {
+        await using var database = await PurchaseDatabase.CreateAsync();
+        await using var factory = new PurchaseWebFactory(database);
+        using var client = await factory.SignedIn("client-a");
+        string page = await client.GetStringAsync("/Orders");
+        Assert.Contains("CreatorVault", page);
+        Assert.Equal(HttpStatusCode.Redirect, (await Post(client, "/Identity/Account/Logout?returnUrl=%2F", page)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/Orders")).StatusCode);
+    }
+    [Fact]
     public async Task Anonymous_private_pages_redirect_to_identity_login()
     {
         await using var database = await PurchaseDatabase.CreateAsync();
@@ -37,7 +48,7 @@ public class PurchaseWebTests
         await using var factory = new PurchaseWebFactory(database);
         using var client = await factory.SignedIn("client-a");
         string checkout = await client.GetStringAsync("/Orders/Checkout?productId=1");
-        Assert.Contains("Mokėjimo imitacija – tikri pinigai nenuskaitomi", WebUtility.HtmlDecode(checkout));
+        Assert.Contains("Simulated payment — no real charges.", WebUtility.HtmlDecode(checkout));
         Assert.Contains("/Orders/Create", checkout);
         Assert.Contains("/Orders/Checkout?productId=1", await client.GetStringAsync("/Products"));
         await using (var verify = database.Open()) Assert.Empty(await verify.Orders.ToListAsync());
@@ -71,7 +82,7 @@ public class PurchaseWebTests
         Assert.Equal(HttpStatusCode.Redirect, (await Post(client, $"/Orders/Cancel/{id}", pending)).StatusCode);
         string paid = await client.GetStringAsync(url);
         Assert.Contains(key, paid);
-        Assert.DoesNotContain("Imituoti apmokėjimą</button>", paid);
+        Assert.DoesNotContain("Simulate payment</button>", paid);
         Assert.Contains($"/Licenses/Details/{licenseId}", await client.GetStringAsync("/Licenses"));
         Assert.Contains(key, await client.GetStringAsync($"/Licenses/Details/{licenseId}"));
         await using (var verify = database.Open())
@@ -126,7 +137,7 @@ public class PurchaseWebTests
         Assert.Empty(await context.Orders.ToListAsync());
     }
 
-    private static Task<HttpResponseMessage> Post(HttpClient client, string url, string html, params (string Key, string Value)[] fields)
+    internal static Task<HttpResponseMessage> Post(HttpClient client, string url, string html, params (string Key, string Value)[] fields)
     {
         var values = fields.Select(field => KeyValuePair.Create(field.Key, field.Value)).ToList();
         var input = Regex.Match(html, "<input[^>]*name=\"__RequestVerificationToken\"[^>]*>").Value;
@@ -136,11 +147,12 @@ public class PurchaseWebTests
         return client.PostAsync(url, new FormUrlEncodedContent(values));
     }
 
-    private sealed class PurchaseWebFactory(PurchaseDatabase database) : WebApplicationFactory<Program>
+    internal sealed class PurchaseWebFactory(PurchaseDatabase database) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
+            builder.UseStaticWebAssets();
             builder.ConfigureLogging(logging => logging.ClearProviders());
             builder.ConfigureServices(services =>
             {
@@ -148,6 +160,7 @@ public class PurchaseWebTests
                 services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
                 services.AddDbContext<AppDbContext>(options => options.UseSqlite(database.ConnectionString));
                 services.AddDataProtection().UseEphemeralDataProtectionProvider();
+                services.Configure<LicenseManager.Web.Services.FileStorageOptions>(options => options.RootPath = database.StoragePath);
             });
         }
 
@@ -156,7 +169,7 @@ public class PurchaseWebTests
             AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost")
         });
 
-        public async Task<HttpClient> SignedIn(string id)
+        public async Task<HttpClient> SignedIn(string id, bool admin = false)
         {
             // Slaptažodis tik šio testo atmintyje; naudojama tikra Identity cookie schema.
             string password = $"Test!{Guid.NewGuid():N}aA1";
@@ -164,6 +177,12 @@ public class PurchaseWebTests
             {
                 var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
                 var user = await users.FindByIdAsync(id);
+                if (admin)
+                {
+                    var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+                    if (!await roles.RoleExistsAsync("Admin")) Assert.True((await roles.CreateAsync(new IdentityRole("Admin"))).Succeeded);
+                    Assert.True((await users.AddToRoleAsync(user!, "Admin")).Succeeded);
+                }
                 var result = await users.AddPasswordAsync(user!, password);
                 Assert.True(result.Succeeded);
             }

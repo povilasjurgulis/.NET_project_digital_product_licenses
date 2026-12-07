@@ -1,0 +1,27 @@
+@model AuditListViewModel
+@{ ViewData["Title"] = "Audit log"; }
+<p class="eyebrow">Admin / activity</p><h1>Audit log</h1>
+<p>Times are UTC.</p>
+<form method="get" class="compact-filters">
+<div><label for="q">Action or record ID</label><input id="q" name="q" value="@Model.Query.Q" maxlength="100" class="form-control" /></div>
+<div><label for="actor">Actor ID</label><input id="actor" name="actor" value="@Model.Query.Actor" maxlength="100" class="form-control" /></div>
+<div><label for="entityType">Record type</label><input id="entityType" name="entityType" value="@Model.Query.EntityType" maxlength="100" class="form-control" /></div>
+<div><label for="from">From (UTC)</label><input id="from" name="from" type="date" value="@Model.Query.From?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+<div><label for="to">Until (UTC)</label><input id="to" name="to" type="date" value="@Model.Query.To?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+<button class="btn btn-primary">Filter</button></form>
+@if (Model.Items.Count == 0) { <p class="empty-state">No audit entries found.</p> }
+@foreach (var entry in Model.Items)
+{
+<article class="surface mb-3"><strong>@entry.Action · @entry.EntityType #@entry.EntityId</strong>
+<p>@entry.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm:ss") UTC · actor @entry.ActorUserId</p>
+<p>@entry.Reason</p><details class="technical-details"><summary>Change details</summary><p>Before: @entry.Before</p><p>After: @entry.After</p></details><small>Reference: @entry.CorrelationId</small></article>
+}
+@if (Model.Query.Page > 1 || Model.HasNext)
+{
+<nav class="pagination-bar" aria-label="Audit pages">
+@if(Model.Query.Page > 1) { <a href="@Url.Action("Index", new { q=Model.Query.Q, actor=Model.Query.Actor, entityType=Model.Query.EntityType, from=Model.Query.From?.ToString("yyyy-MM-dd"), to=Model.Query.To?.ToString("yyyy-MM-dd"), page=Model.Query.Page-1 })">Previous</a> }
+<span>Page @Model.Query.Page</span>
+@if(Model.HasNext) { <a href="@Url.Action("Index", new { q=Model.Query.Q, actor=Model.Query.Actor, entityType=Model.Query.EntityType, from=Model.Query.From?.ToString("yyyy-MM-dd"), to=Model.Query.To?.ToString("yyyy-MM-dd"), page=Model.Query.Page+1 })">Next</a> }
+</nav>
+}
+

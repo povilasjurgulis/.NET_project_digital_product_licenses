@@ -1,0 +1,11 @@
+@model PublicReleaseListViewModel
+@{ ViewData["Title"]="Published releases"; }
+<h1>Published releases</h1><p><a asp-controller="Products" asp-action="Details" asp-route-id="@Model.ProductId">Product details</a></p>
+<form method="get" class="compact-filters"><div><label for="q">Search</label><input id="q" name="q" maxlength="100" value="@Model.Query.Q" class="form-control" /></div><button class="btn btn-primary">Search</button></form>
+@if(Model.Items.Count==0) { <p class="empty-state">No published releases yet.</p> }
+@foreach(var r in Model.Items) { <article class="surface mb-3"><h2>@r.VersionLabel</h2><p>@r.Changelog</p><p>@r.SizeBytes B · @r.PublishedAtUtc?.ToString("dd MMM yyyy, HH:mm") UTC</p><p class="text-break">SHA-256: <code>@r.Sha256</code></p></article> }
+@if (Model.Query.Page > 1 || Model.HasNext)
+{
+<nav class="pagination-bar" aria-label="Release pages">@if(Model.Query.Page>1) { <a asp-route-productId="@Model.ProductId" asp-route-q="@Model.Query.Q" asp-route-page="@(Model.Query.Page-1)">Previous</a> }<span>Page @Model.Query.Page</span>@if(Model.HasNext) { <a asp-route-productId="@Model.ProductId" asp-route-q="@Model.Query.Q" asp-route-page="@(Model.Query.Page+1)">Next</a> }</nav>
+}
+

@@ -1,5 +1,57 @@
 # Projekto sprendimai
 
+## D017. Angliškas UI ir tiesioginis My Library atsisiuntimas prieš B bloką
+
+2026-12-07. Naudotojas pakeitė UI kalbą į anglų; AGENTS ir planuose įrašyta pirmenybė, en-GB formatas ir UTC žymos. Saugomi pavadinimai / aprašymai / release notes / istorinės audito reikšmės neverčiami. Paslaugų vartotojui rodomos žinutės ir pagrindinės Identity formos angliškos, likę paskyros nustatymai remiasi jau angliška RCL biblioteka, be naujo scaffolding. B blokas nepradėtas.
+
+Naudotojas patvirtino, kad ankstesnį download mygtuko nebuvimą lėmė Draft, todėl publikavimo eiga netaisyta kaip backend klaida. Admin statusas ir Publish veiksmas dabar aiškesni. LibraryService savininko filtruotoms esamoms licencijoms pateikia bendrą prieinamumą ir naujausią Published pagal esamą Id DESC tvarką. DownloadEligibility iškelta iš esamo DownloadService, kad statuso / expiry / limito taisyklės būtų bendros backend ir abiem klientų puslapiams; Razor tik atvaizduoja rezultatą. Read užklausos nekurtų bilieto ir nekeistų kvotos.
+
+Išsaugotas tas pats CSRF saugomas POST /licenses/{id}/download-tickets. releaseId neprivalomas: praleidus serveris transakcijoje renkasi naujausią Published to paties produkto versiją, pateikus ID lieka konkretus pasirinkimas iš View versions. fromLibrary yra tik fiksuoto nukreipimo pasirinkimas, ne teisių / failų / kainos įvestis. Bilieto savininkas ir failo kelias nustatomi serverio; atominis consume SQL, kvota, expiry ir savininko kontrolė nepakeisti. Admin nesuteiktas kliento savininko tikrinimo apėjimas.
+
+UI turi Store / My Library / Orders ir paspaudimu / klaviatūra valdomą Account meniu. Admin sekcijos grupuojamos, aktyvi paryškinama; techniniai laukai išskleidžiami. Bibliotekos kortelėje trumpa priežastis, likutis ir Download ZIP; ilgasis perdavimo pradžių paaiškinimas perkeltas į details. Vieno puslapio paginacija paslėpta.
+
+Tikra naršyklė atskleidė netyčinį implicit Required tuščiam neprivalomam Changelog. ReleaseForm.Changelog ir neprivalomi produkto Description / RequiredPlugins tapo nullable, išlaikant StringLength ir esamą paslaugų tuščių reikšmių apdorojimą. Tai įvesties modeliai, ne EF schema. Pridėtos regresijos tuščioms formos reikšmėms, angliškai kainai ir 7 bibliotekos scenarijams; visas rinkinys 88/88. SQLite migracijų modelio patikra false, naujų migracijų nėra.
+
+Įprastą build užrakino jau naudotojo veikiantis Web procesas; jis nebuvo stabdomas. Build / testai sėkmingai vykdyti izoliuotame artifacts kataloge (0 build klaidų / įspėjimų), atskiras Native Kestrel / Edge scenarijus patvirtino desktop / mobile, account settings, draft, tiesioginį naujausią ZIP su SHA-256, limitą / reset, savininką ir Tab → Enter atsisiuntimą. Vietinė DB ir esami ZIP patikroms nenaudoti. Tęstinumas ir komandos STATUS / AUTONOMOUS_PROGRESS.
+
+## D011. A blokas yra viena autorizuota užduotis su šešiais nuosekliais etapais
+
+2026-12-07. Naudotojas aiškiai sujungė seno plano promptus 2–7, todėl AGENTS aktyvaus etapo taisyklė papildyta šia apimtimi, išsaugant kitas taisykles. Po kiekvieno etapo vykdyti build ir aktualūs testai, keisti STATUS, actual-endpoints ir AUTONOMOUS_PROGRESS. Pradinis naudotojo docs/CODEX_3_UZDUOTYS.md nepakeistas. Krepšelio ir kitų blokų nedaryta; commit / push / merge / publikavimas palikti naudotojui.
+
+## D012. UI ir auditas remiasi realiais scenarijais
+
+Bootstrap ir Razor išlaikyti; tamsus bendras Layout ir Admin sidebar rodo tik įgyvendintus modulius. Login / Register / Logout puslapiai parašyti siaurai, naudojant UserManager / SignInManager ir antiforgery, be blanket Identity scaffolding. Saugi vietinio returnUrl patikra ir tikra registracija / cookie / logout patikrinti. Kiti Identity bibliotekos puslapiai neperkurti.
+
+AuditService tik įtraukia įrašą į kontekstą. Paslaugos transakcija apima ir verslo pakeitimus, ir auditą; CLI AdminSetup naudoja tą patį scoped kontekstą ir išorinę transakciją aplink Identity SaveChanges. CLI autorius aiškiai System:AdminSetup, MVC autorius iš NameIdentifier claim. Santraukos formuojamos iš pasirinktų metaduomenų; slaptažodžiai, pilni licencijų raktai ir bilietai nefiksuojami. UI auditas tik skaitomas.
+
+## D013. Katalogo archyvavimas ir planų kopijos išsaugo istoriją
+
+Produktų kūrimas / redagavimas perkeltas į Admin, senas Create pašalintas. Kategorijos / produkto / numatyto plano archyvavimas paslepia naują pirkimą; esamos licencijos ir paskelbtos nearchyvuotos versijos išlieka pasiekiamos pagal licencijos teises. Viršeliai parenkami tik iš dviejų vietinių SVG, ne iš kliento savavališko URL. Rikiavimo whitelist newest/oldest/name, pageSize iki 100, visos užklausos filtruojamos prieš materializavimą. Kainos išlaiko dabartinį decimal formatą, pinigų modelio migracija lieka krepšelio etapui.
+
+License gauna plano pavadinimo, limito ir konkrečios UTC galiojimo pabaigos kopiją išdavimo metu; planų keitimas jos nepakeičia. Galiojimą tikrina TimeProvider. Pradiniai konstruktoriai / Core testai palikti. License.Revision yra paprastas SQLite tinkamas concurrency token, atnaujinamas keičiant teises ar kvotą; tai nėra rowversion. Limit=0 reiškia nulį, expiry=null – be pabaigos. Mažinant limitą skaitiklis nemažinamas, reset išlaiko raktą / aktyvumą / istoriją. Bulk all-or-nothing iki 100 skirtingų licencijų, kiekvienas pakeitimas audituojamas. AdminGrant kuria atskirą Paid, 0 EUR Order + OrderItem + License ir auditą vienoje transakcijoje.
+
+## D014. ZIP laikomas privačiai; filesystem nėra DB transakcijos dalis
+
+IFileStorage / LocalFileStorage registruotos DI. Numatyta saugykla LocalApplicationData/CreatorVault/PrivateStorage, serverio nustatymas privalo būti už Web turinio katalogo. GUID storage key validuojamas, originalus vardas naudojamas tik saugiam rodymui / Content-Disposition. Failas tikrinamas srautu: plėtinys, ZIP signatūra, dydis, SHA-256, be išpakavimo / vykdymo. Kestrel ir formos riba suderinta, o srautinis failo limitas tikrinamas nepriklausomai nuo kliento Length.
+
+Laikinas failas pervadinamas tame pačiame diske; DB klaidos atveju naujas failas kompensuojamas, po proceso nutrūkimo gali likti našlaitis. Tai sąmoningai nevadinama bendra ACID. Publish tikrina egzistavimą, dydį ir SHA-256; paskelbto failo negalima pakeisti, naujam ZIP nauja versija. Viešos projekcijos neturi StorageKey ar disko kelio. ZIP antivirusas nepridėtas ir signatūra tokiu skenavimu nevadinama.
+
+## D015. Bilietas ir kvota yra atominis savininko sprendimas SQLite
+
+Bilietas yra 32 kriptografiškai atsitiktiniai baitai, base64url, 60 sekundžių, susietas su klientu / licencija / versija. DB saugo tik SHA-256 hash. Issuance kvotos nenaudoja; kiekviename consume iš naujo tikrinama nuosavybė, Paid / leistina kilmė, aktyvumas, expiry, limitas ir paskelbta nearchyvuota to paties produkto versija. Tikras failo srautas atidaromas ir dydis tikrinamas prieš nurašymą.
+
+Rašymo transakcijoje sąlyginis SQL padidina DownloadCount tik kai Count<Limit, leidžiama licencija ir savininkas; kitas sąlyginis SQL sunaudoja tik galiojantį nepanaudotą bilietą. Abu paveiktų eilučių skaičiai privalo būti 1, o TransferStarted istorija įrašoma toje pačioje transakcijoje. Priešingu atveju rollback. Dviejų DbContext paskutinės kvotos ir to paties bilieto lenktynės, replay bei istorijos INSERT klaida patikrintos. SQLite laukimas 5 s, iki trijų bandymų; nuolatinis užraktas gali neleisti įrašyti net Busy įrašo, tada saugus įspėjimas.
+
+GET perduoda atidarytą srautą, range išjungtas, HEAD grąžina 405 be nurašymo, atsakymai no-store / no-referrer. Pilnas bilietas verslo loguose nefiksuojamas. Diegiant su išoriniais prieigos logais URL paslaptį reikia redaguoti / nefiksuoti. DownloadAttempt saugo prašančio kliento ID ir tik patikrintus licencijos / versijos ID; svetimiems / nežinomiems ID jie null. IP gaunamas iš ryšio, ne iš X-Forwarded-For. Rezultatas yra perdavimo pradžia, ne patvirtintas pilnas gavimas; atstatymas tik audituotas Admin veiksmas, savitarnos pagalba bus vėlesniame bloke.
+
+## D016. Galutinis A rezultatas patvirtintas trimis patikros lygiais
+
+81/81 .NET testai, tikri SQLite / Identity / antiforgery HTTP scenarijai ir atskira headless Edge patikra su laikinomis paskyromis / DB / saugykla. Tik Testing hoste UseStaticWebAssets užtikrina tikrus CSS / JS; pirmas bandymas be jų nelaikytas vizualine sėkme. Patikrintas desktop / mobilus vaizdas, klaviatūros fokusas; rastas mobiliojo audito SHA teksto perpildymas pataisytas ir pakartotinai patikrintas. Įprasta programa su vietine migruota DB taip pat tikrinta GET užklausomis.
+
+Prieš visas penkias migracijas patikrinta nuosekli SQLite backup kopija %TEMP%/LicenseManager.Practice-backups/before-block-a-20261207T195357Z.db. Smėliadėžės EventLog klaidą įveikus oficialiu leidimo mechanizmu, migracijos užbaigtos; įspėjimai apie SQLite lentelių perstatymo PRAGMA neišjungti. Ankstesni duomenys pagal visus senus laukus sutapo su kopija, integrity / FK patikros sėkmingos, model pending changes nėra. Nauji fake naudotojai ar testiniai pirkimai vietinėje DB nekurti.
+
+Endpointų inventorius eksportuojamas iš runtime MVC action descriptors per pasirenkamą EXPORT_ENDPOINTS=1 testų komandą, ne viešą endpointą. Jame 52 įrašai, įskaitant Home ANY ir HEAD apsaugą; Identity / static / aliases neįtraukti. 92 planuojami endpointai nevadinami užbaigtais. Roslyn matavimas: Core+Web be migracijų 2137 kodo eilutės, 1624 be skliaustų eilučių; testai, migracijos ir konsolė atskirai. 5000+ tikslas nepasiektas ir kiekiui kodas nedaugintas. Toliau – istoriniai ankstesnių etapų sprendimai.
+
 ## D008. Promptas 1 sujungia esamą pirkimą su MVC
 
 2026-12-07. Vienintelis PurchaseService perkeltas į Services ir užregistruotas scoped DI. Nauji Orders / Licenses valdikliai naudoja tą pačią paslaugą; klientą nustato Identity UserManager, o kainą – serverio DB užklausa. Palikti tradiciniai MVC adresai `/Orders/Checkout?productId=...`, POST `/Orders/Create`, `/Orders/Details/{id}`, POST `/Orders/Pay/{id}`, POST `/Orders/Cancel/{id}`, `/Licenses` ir `/Licenses/Details/{id}`. Užsakymų sąrašas pridedamas tam, kad būtų galima grįžti prie Pending užsakymo; abu privatūs sąrašai filtruojami ir apriboti 20 įrašų puslapyje. Privatiems atsakymams nustatytas NoStore. Krepšelis ir jo checkout idempotency raktas lieka promptui 8; šiame etape pakartojimo saugumas taikomas mokėjimui ir atšaukimui.

@@ -1,0 +1,15 @@
+@model CatalogListViewModel
+@{ ViewData["Title"] = "Products"; ViewData["Admin"] = true; }
+<h1>Products</h1><p><a asp-action="Create" class="btn btn-primary">Add product</a></p>
+<partial name="_CatalogFilters" model="Model" />
+@if(Model.Items.Count==0) { <p class="empty-state">No products found.</p> }
+<div class="table-responsive"><table class="table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+@foreach(var p in Model.Items)
+{
+<tr><td>#@p.Id @p.Name</td><td>@p.Category.Name</td><td>@p.Price.ToString("N2") EUR</td><td>@(p.IsArchived ? "Archived" : "Active")</td><td>
+<a asp-action="Edit" asp-route-id="@p.Id">Edit</a>
+<a asp-controller="Releases" asp-action="Index" asp-route-productId="@p.Id">Releases</a>
+<form asp-action="@(p.IsArchived ? "Restore" : "Archive")" asp-route-id="@p.Id" method="post" data-confirm="Change this product’s availability in the Store?"><button class="btn btn-outline-secondary">@(p.IsArchived ? "Restore" : "Archive")</button></form>
+</td></tr>
+}
+</tbody></table></div><partial name="_CatalogPagination" model="Model" />

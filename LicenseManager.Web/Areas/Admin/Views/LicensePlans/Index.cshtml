@@ -1,0 +1,23 @@
+@model PlanListViewModel
+@{ ViewData["Title"]="License plans"; }
+<h1>License plans</h1><p>Changes apply to new licenses only. A zero limit allows no downloads.</p>
+<form method="get" class="compact-filters"><div><label for="q">Search</label><input id="q" name="q" value="@Model.Query.Q" maxlength="100" class="form-control" /></div><button class="btn btn-primary">Search</button></form>
+<form asp-action="Create" method="post" class="surface mb-4">
+<h2>New plan</h2><label for="name">Name</label><input id="name" name="Name" required maxlength="100" class="form-control" />
+<label for="limit">Download limit</label><input id="limit" name="DownloadLimit" type="number" min="0" max="1000000" value="3" required class="form-control" />
+<label for="days">Validity in days (optional)</label><input id="days" name="ValidityDays" type="number" min="1" max="36500" class="form-control" /><button class="btn btn-primary">Create plan</button></form>
+@if(Model.Items.Count==0) { <p class="empty-state">No plans found.</p> }
+@foreach(var plan in Model.Items)
+{
+<article class="surface mb-3"><h2>#@plan.Id · @plan.Name <span class="status-badge">@(plan.IsArchived?"Archived":"Active")</span></h2>
+<form asp-action="Edit" asp-route-id="@plan.Id" method="post">
+<label for="name-@plan.Id">Name</label><input id="name-@plan.Id" name="Name" value="@plan.Name" required maxlength="100" class="form-control" />
+<label for="limit-@plan.Id">Download limit</label><input id="limit-@plan.Id" name="DownloadLimit" type="number" min="0" max="1000000" value="@plan.DownloadLimit" required class="form-control" />
+<label for="days-@plan.Id">Validity in days</label><input id="days-@plan.Id" name="ValidityDays" type="number" min="1" max="36500" value="@plan.ValidityDays" class="form-control" /><button class="btn btn-outline-primary">Save</button></form>
+@if(!plan.IsArchived) { <form asp-action="Archive" asp-route-id="@plan.Id" method="post" data-confirm="Archive this plan? Linked products will no longer be offered for purchase."><button class="btn btn-outline-danger">Archive</button></form> }</article>
+}
+@if (Model.Query.Page > 1 || Model.HasNext)
+{
+<nav class="pagination-bar" aria-label="Plan pages">@if(Model.Query.Page>1) { <a asp-route-q="@Model.Query.Q" asp-route-page="@(Model.Query.Page-1)">Previous</a> }<span>Page @Model.Query.Page</span>@if(Model.HasNext) { <a asp-route-q="@Model.Query.Q" asp-route-page="@(Model.Query.Page+1)">Next</a> }</nav>
+}
+

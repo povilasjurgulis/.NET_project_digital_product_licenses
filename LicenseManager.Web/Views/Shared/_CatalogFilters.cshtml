@@ -1,0 +1,11 @@
+@model CatalogListViewModel
+<form method="get" class="compact-filters" role="search">
+<div class="search-control"><label for="q">Search products</label><input id="q" name="q" value="@Model.Query.Q" maxlength="100" placeholder="Product name or type" class="form-control" /></div>
+<div><label for="categoryId">Category</label><select id="categoryId" name="categoryId" class="form-select"><option value="">All categories</option>@foreach (var category in Model.Categories) { <option value="@category.Id" selected="@(Model.Query.CategoryId==category.Id)">@category.Name</option> }</select></div>
+<div><label for="sort">Sort by</label><select id="sort" name="sort" class="form-select"><option value="newest" selected="@(Model.Query.Sort=="newest")">Newest</option><option value="oldest" selected="@(Model.Query.Sort=="oldest")">Oldest</option><option value="name" selected="@(Model.Query.Sort=="name")">Name</option></select></div>
+<button type="submit" class="btn btn-outline-primary">Filter</button>
+<details class="filter-options"><summary>More filters</summary><div class="advanced-filters">
+<div><label for="compatibility">After Effects compatibility</label><input id="compatibility" name="compatibility" value="@Model.Query.Compatibility" maxlength="100" class="form-control" /></div>
+@if (ViewData["Admin"] is true) { <div><label for="archived">Availability</label><select id="archived" name="archived" class="form-select"><option value="">All products</option><option value="false" selected="@(Model.Query.Archived==false)">Active</option><option value="true" selected="@(Model.Query.Archived==true)">Archived</option></select></div> }
+<div><label for="pageSize">Per page</label><input id="pageSize" name="pageSize" value="@Model.Query.PageSize" type="number" min="1" max="100" class="form-control" /></div></div></details>
+</form>

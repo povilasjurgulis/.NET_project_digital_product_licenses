@@ -1,12 +1,9 @@
 @model CheckoutViewModel
-@{ ViewData["Title"] = "Pirkimo peržiūra"; }
-<h1>Pirkimo peržiūra</h1>
+@{ ViewData["Title"] = "Checkout"; }
+<a class="back-link" asp-controller="Products" asp-action="Index">← Store</a>
+<h1>Checkout</h1>
+<section class="surface checkout-panel">
+<h2>@Model.ProductName</h2><p class="price">@Model.Price.ToString("N2") EUR</p>
 <partial name="_PaymentNotice" />
-<h2>@Model.ProductName</h2>
-<p>Kaina: <strong>@Model.Price.ToString("0.00") EUR</strong></p>
-<p>Bus sukurtas vieno produkto užsakymas. Apmokėjimą galėsite imituoti kitame puslapyje.</p>
-<form asp-action="Create" method="post">
-    <input type="hidden" name="productId" value="@Model.ProductId" />
-    <button class="btn btn-primary" type="submit">Sukurti užsakymą</button>
-    <a class="btn btn-outline-secondary" asp-controller="Products" asp-action="Index">Grįžti į produktus</a>
-</form>
+<form asp-action="Create" method="post"><input type="hidden" name="productId" value="@Model.ProductId" /><button class="btn btn-primary" type="submit">Create order</button></form>
+</section>
