@@ -22,6 +22,11 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     {
         base.OnModelCreating(modelBuilder);
 
+        // SQLite tikrina pradinę būseną UPDATE WHERE sąlygoje; rowversion nereikia.
+        modelBuilder.Entity<Order>()
+            .Property(order => order.PaymentStatus)
+            .IsConcurrencyToken();
+
         // Klientas gali turėti daug užsakymų.
         modelBuilder.Entity<Order>()
             .HasOne<IdentityUser>()

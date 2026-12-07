@@ -1,0 +1,8 @@
+@model OrderPaymentStatus
+@(Model switch
+{
+    OrderPaymentStatus.Pending => "Laukia apmokėjimo",
+    OrderPaymentStatus.Paid => "Apmokėtas",
+    OrderPaymentStatus.Cancelled => "Atšauktas",
+    _ => "Nežinoma būsena"
+})

@@ -186,17 +186,63 @@ public class PurchaseService : IPurchaseService
             PurchaseOutcome.Cancelled);
     }
 
-    public Task<List<MyLicenseViewModel>> GetLicensesAsync(
-        string clientId)
+    public async Task<LicenseListViewModel> GetLicensesAsync(
+        string clientId, string? search, bool? isActive, int page)
     {
         CheckClientId(clientId);
 
-        return _context.Licenses
+        var query = OwnedLicenses(clientId);
+        if (!string.IsNullOrWhiteSpace(search))
+            query = query.Where(license => license.OrderItem.Product.Name.Contains(search));
+        if (isActive.HasValue)
+            query = query.Where(license => license.IsActive == isActive.Value);
+
+        var items = await ProjectLicenses(query)
+            .Skip((page - 1) * 20).Take(21).ToListAsync();
+        return new LicenseListViewModel
+        {
+            Items = items.Take(20).ToList(), Page = page, HasNext = items.Count > 20,
+            Search = search, IsActive = isActive
+        };
+    }
+
+    public Task<MyLicenseViewModel?> GetLicenseAsync(string clientId, int licenseId)
+    {
+        CheckClientId(clientId);
+        return ProjectLicenses(OwnedLicenses(clientId))
+            .SingleOrDefaultAsync(license => license.LicenseId == licenseId);
+    }
+
+    public async Task<OrderListViewModel> GetOrdersAsync(
+        string clientId, OrderPaymentStatus? status, int page)
+    {
+        CheckClientId(clientId);
+        var query = _context.Orders.AsNoTracking().Where(order => order.ClientId == clientId);
+        if (status.HasValue)
+            query = query.Where(order => order.PaymentStatus == status.Value);
+        var items = await query.OrderByDescending(order => order.OrderId)
+            .Skip((page - 1) * 20).Take(21)
+            .Select(order => new OrderSummaryViewModel
+            {
+                OrderId = order.OrderId, CreatedAtUtc = order.OrderCreationDate,
+                PaymentStatus = order.PaymentStatus
+            }).ToListAsync();
+        return new OrderListViewModel
+        {
+            Items = items.Take(20).ToList(), Page = page, HasNext = items.Count > 20, Status = status
+        };
+    }
+
+    private IQueryable<License> OwnedLicenses(string clientId) =>
+        _context.Licenses
             .AsNoTracking()
             .Where(license =>
                 license.OrderItem.Order.ClientId == clientId &&
                 license.OrderItem.Order.PaymentStatus
-                    == OrderPaymentStatus.Paid)
+                    == OrderPaymentStatus.Paid);
+
+    private static IQueryable<MyLicenseViewModel> ProjectLicenses(IQueryable<License> query) =>
+        query
             .OrderByDescending(license => license.LicenseId)
             .Select(license => new MyLicenseViewModel
             {
@@ -207,9 +253,7 @@ public class PurchaseService : IPurchaseService
                 IsActive = license.IsActive,
                 DownloadCount = license.DownloadCount,
                 DownloadLimit = license.DownloadLimit
-            })
-            .ToListAsync();
-    }
+            });
 
     private async Task<PurchaseOutcome> SaveActionAsync(
         string clientId,
@@ -231,6 +275,14 @@ public class PurchaseService : IPurchaseService
             sqlite.SqliteExtendedErrorCode == 2067)
         {
             return await ReadCurrentOutcomeAsync(clientId, orderId);
+        }
+        catch (Exception exception) when (
+            exception is SqliteException { SqliteErrorCode: 5 or 6 } ||
+            exception is DbUpdateException { InnerException: SqliteException { SqliteErrorCode: 5 or 6 } })
+        {
+            // SQLite laukimas ribotas connection timeout; nepavykus vartotojas gali kartoti POST.
+            _context.ChangeTracker.Clear();
+            return PurchaseOutcome.Retry;
         }
     }
 

@@ -1,7 +1,15 @@
 module,method,path,controller,action,access,antiforgery,verification,notes
-Catalog,ANY,/Products,ProductsController,Index,Public,Not applicable,Source review,"Nėra HTTP metodo atributo; alias /Products/Index; tik sąrašas be paieškos filtrų ir puslapiavimo"
+Catalog,ANY,/Products,ProductsController,Index,Public,Not applicable,Source review and Kestrel HTTP 200,"Nėra HTTP metodo atributo; alias /Products/Index; katalogo sąrašas ir Pirkti nuorodos; išplėsti filtrai ir puslapiavimas dar planuojami"
 Catalog,GET,/Products/Create,ProductsController,Create,Admin,Not applicable,Source review,Produkto kūrimo forma
 Catalog,POST,/Products/Create,ProductsController,Create,Admin,ValidateAntiForgeryToken,Source review,Serverio validacija ir išsaugojimas DB
 Home,ANY,/,HomeController,Index,Public,Not applicable,Source review,"Nėra HTTP metodo atributo; alias /Home ir /Home/Index; šabloninis puslapis"
-Home,ANY,/Home/Privacy,HomeController,Privacy,Public,Not applicable,Source review,Nėra HTTP metodo atributo; šabloninis puslapis
-Home,ANY,/Home/Error,HomeController,Error,Public,Not applicable,Source review,Nėra HTTP metodo atributo; klaidos puslapis
+Home,ANY,/Home/Privacy,HomeController,Privacy,Public,Not applicable,Source review,"Nėra HTTP metodo atributo; šabloninis puslapis"
+Home,ANY,/Home/Error,HomeController,Error,Public,Not applicable,Source review,"Nėra HTTP metodo atributo; klaidos puslapis"
+Orders,GET,/Orders,OrdersController,Index,Client owner,Not applicable,SQLite service and MVC HTTP tests,"Alias /Orders/Index; savo užsakymai; status filtras; page nuo 1 iki 1000000; iki 20 įrašų; NoStore"
+Orders,GET,/Orders/Checkout,OrdersController,Checkout,Authenticated,Not applicable,SQLite service and MVC HTTP tests,"productId query; DB kainos peržiūra; užsakymo nesukuria; anonimas nukreipiamas į Identity"
+Orders,POST,/Orders/Create,OrdersController,Create,Client owner,ValidateAntiForgeryToken,SQLite service and MVC HTTP tests,"Vienas productId; Identity savininkas ir DB kaina; Pending; redirect į Details; krepšelis dar neįgyvendintas"
+Orders,GET,/Orders/Details/{id},OrdersController,Details,Client owner,Not applicable,SQLite service and MVC HTTP tests,"Savo užsakymo eilutė ir licencija; svetimas ID 404; NoStore"
+Orders,POST,/Orders/Pay/{id},OrdersController,Pay,Client owner,ValidateAntiForgeryToken,SQLite concurrency and MVC HTTP tests,"Mokėjimo imitacija; būsena ir licencijos atominiu SaveChanges; pakartojimas nekuria dublių; svetimas ID 404"
+Orders,POST,/Orders/Cancel/{id},OrdersController,Cancel,Client owner,ValidateAntiForgeryToken,SQLite concurrency and MVC HTTP tests,"Tik Pending į Cancelled; galutinės būsenos nekeičiamos; pakartojimas saugus; svetimas ID 404"
+MyLicenses,GET,/Licenses,LicensesController,Index,Client owner,Not applicable,SQLite service and MVC HTTP tests,"Alias /Licenses/Index; search iki 100 simbolių; isActive filtras; page nuo 1 iki 1000000; iki 20 įrašų; tik savo Paid užsakymų licencijos; NoStore"
+MyLicenses,GET,/Licenses/Details/{id},LicensesController,Details,Client owner,Not applicable,SQLite service and MVC HTTP tests,"Savo licencijos raktas būsena ir skaitiklis; svetimas ID 404; NoStore; failo perdavimo dar nėra"

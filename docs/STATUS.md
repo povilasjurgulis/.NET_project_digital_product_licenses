@@ -1,69 +1,56 @@
 # Projekto būsena
 
-Atnaujinta 2026-12-07 (Europe/Vilnius). Atliktas promptas 0: pradinė patikra ir dokumentacija. Promptas 1 dar nepradėtas. Dabartinis kodas ir [BASELINE](BASELINE.md) turi pirmenybę prieš istorinius plano skaičius.
+Atnaujinta 2026-12-07 (Europe/Vilnius). Užbaigtas promptas 1: vieno produkto pirkimas per MVC, imituotas apmokėjimas, atšaukimas ir kliento licencijos. Promptas 0 išsaugotas kaip istorinė [BASELINE](BASELINE.md) patikra. Krepšelis ir CreatorVault dizaino etapas nepradėti.
 
 ## Atlikta šiame etape
 
-- Perskaitytas planas, 92 planuojamų endpointų CSV, projekto C#, projektų konfigūracija, migracijos ir esami Razor puslapiai. Repo medyje ir patikrintuose tėviniuose aplankuose ankstesnių `AGENTS.md` nerasta; sukurtas šakninis failas su naudotojo taisyklėmis.
-- Pradinė šaka: `feature/creatorvault-expansion`; HEAD `e6f8f65`. Prieš darbą buvo tik naudotojo neįtraukti `docs/CODEX_PLANAS.md` ir `docs/planned-endpoints.csv`. Jie nepakeisti ir nelaikomi šio etapo sukurtu turiniu. Sekamų failų pakeitimų pradžioje nebuvo.
-- Patikrintas SDK 10.0.401, .NET / ASP.NET Core runtime 10.0.12. Visi keturi projektai taiko `net10.0`; `global.json` ir solution failo nėra.
-- `dotnet build .\LicenseManager.Web\LicenseManager.Web.csproj`: sėkmingas, 0 klaidų, 0 įspėjimų.
-- `dotnet test .\Tests\LicenseManager.Tests.csproj`: 41 praėjo, 0 nepraėjo, 0 praleista. Tai Product ir License Core testai, ne pirkimo ar HTTP integraciniai testai.
-- Pakartotinai pamatuota C# apimtis ir sudarytas šaltinio kodo peržiūra pagrįstas [esamų MVC action inventorius](actual-endpoints.csv). Skaičiavimo ribos pateiktos [BASELINE](BASELINE.md).
-- SQLite atidaryta tik skaityti (`mode=ro`, `query_only=ON`): yra visų trijų migracijų istorija ir unikalus `Licenses.OrderItemId` indeksas. Migracijos netaikytos, duomenys nekeisti.
-- Sukurti `AGENTS.md`, `docs/STATUS.md`, `docs/DECISIONS.md`, `docs/BASELINE.md` ir `docs/actual-endpoints.csv`. C#, Razor, projektų priklausomybės ir migracijos nekeisti. Commit, push ir merge neatlikti.
-- Baigiant patikrinti dokumentų UTF-8, vietinės nuorodos ir CSV struktūra; inventoriuje 6 unikalūs action įrašai. `git diff --exit-code` patvirtino, kad sekami failai nepakeisti; DB SHA-256 po paleidimo bandymo sutapo su prieš bandymą užfiksuota reikšme.
+- Pradinis `git status --short` buvo tuščias; naudotojo neįrašytų pakeitimų nebuvo. SDK 10.0.401, .NET / ASP.NET Core runtime 10.0.12. Išlaikyta esama šaka `feature/creatorvault-expansion`; commit, push ir merge neatlikti.
+- Vienintelis `PurchaseService.cs` perkeltas iš ViewModels į Services, išlaikant namespace. Program.cs pridėti Services using ir `AddScoped<IPurchaseService, PurchaseService>()` prieš builder.Build().
+- Pridėti OrdersController (Index, Checkout, Create, Details, Pay, Cancel), LicensesController (Index, Details), jų Razor puslapiai ir naudojami sąrašų ViewModel. Kataloge yra „Pirkti“, navigacijoje – „Produktai“, „Mano užsakymai“, „Mano licencijos“. Sąrašai filtruojami DB ir rodo iki 20 įrašų puslapyje; įvestis validuojama serveryje.
+- Checkout GET tik parodo produkto informaciją. Create POST iš DB kainos sukuria vieno produkto Pending užsakymą. Identity UserManager.GetUserId(User) nustato savininką; formos clientId, price ir paymentStatus neveikia šių reikšmių. Užsakymo kainos kopija nekinta vėliau keičiant produktą.
+- Pay / Cancel yra POST su antiforgery ir Post/Redirect/Get. Paid ir Cancelled – galutinės būsenos. Apmokant kiekvienai eilutei vieną kartą išduodama aktyvi licencija su pradiniu 3 atsisiuntimų limitu. Pakartotas mokėjimas nekeičia rakto ir nesukuria dublių. UI rodo „Mokėjimo imitacija – tikri pinigai nenuskaitomi“.
+- Privatiems puslapiams reikalingas prisijungimas ir išjungtas atsakymų kaupimas. Svetimas užsakymo / licencijos ID grąžina 404; sąrašai filtruoja savininką. GET nepakeičia užsakymo būsenos.
+- Order.PaymentStatus tapo EF concurrency token. Išsaugant tikrinama pradinė būsena; būsenos pakeitimas ir licencijos įrašomi vienu atominiu SaveChangesAsync. Esamas unikalus Licenses.OrderItemId indeksas paliktas. Konfliktas pašalina pasenusius sekamus objektus ir perskaito galutinę būseną. SQLite busy / locked po riboto provider laukimo pateikia Retry, kurį UI paaiškina klientui.
+- Pridėta `20261207174337_PaymentStatusConcurrency` migracija ir atnaujintas snapshot. Tai EF metaduomenų migracija: Up / Down neturi SQL schemos pakeitimų, naujų stulpelių, rowversion ar antro unikalaus indekso nereikia. Senos migracijos nepakeistos.
+- Prieš migraciją sukurta nuosekli SQLite backup kopija už Git ribų: `%TEMP%\LicenseManager.Practice-backups\before-purchase-20261207T174713Z.db`. Migracija pritaikyta vietinei DB. Visų ankstesnių programos lentelių įrašai palyginti su kopija ir nepakitę; integrity_check ir foreign_key_check sėkmingi. Paskyrų duomenys ir raktai į išvestį nekopijuoti.
 
-## Esamas funkcionalumas ir nebaigti darbai
+## Atliktos patikros
 
-| Sritis | Būsena | Kas yra / ko trūksta |
-|---|---|---|
-| Produktų sąrašas | Įgyvendinta kode; HTTP nepatvirtinta | Viešas MVC sąrašas iš SQLite; nėra paieškos, filtrų ar riboto puslapiavimo |
-| Produkto pridėjimas | Įgyvendinta kode; forma neišbandyta naršyklėje | GET ir POST tik Admin, CSRF, serverio validacija, išsaugojimas |
-| Identity ir Admin | Sukonfigūruota; prisijungimas šiame etape neišbandytas | Standartinė registracija / prisijungimas, POST atsijungimas, Development `--assign-admin` esamai paskyrai |
-| Core taisyklės | Yra; Product / License testai praėjo | Product, License, Order, OrderItem ir mokėjimo būsena; Order testų nėra |
-| Pirkimo paslauga | Nebaigta integracija | `PurchaseService.cs` dar `ViewModels`, namespace Services; nėra DI registracijos ir kviečiančių valdiklių |
-| Užsakymai ir mano licencijos | Nebaigta | Yra EF modelis ir paslaugos metodai; nėra OrdersController / LicensesController, Razor puslapių ir navigacijos |
-| Pirkimo lygiagretumas | Nebaigta | Unikalus OrderItemId indeksas jau yra; PaymentStatus nėra concurrency token; pay/pay ir pay/cancel nepatikrinti |
-| Privatus ZIP atsisiuntimas | Neįgyvendinta | License klasės skaitiklis dar nėra tikras failo perdavimas |
+| Patikra | Rezultatas |
+|---|---|
+| `dotnet build .\LicenseManager.Web\LicenseManager.Web.csproj` | Sėkminga; 0 klaidų, 0 įspėjimų |
+| `dotnet test .\Tests\LicenseManager.Tests.csproj` | **57 praėjo**, 0 nepraėjo, 0 praleista; įskaitant ankstesnį 41 Core atvejį |
+| SQLite paslaugos integracija | DB kaina ir kainos kopija, pirkimas, atšaukimas, pakartojimai, du savininkai, unikalus indeksas, kelios eilutės vienos transakcijos patikrai, filtrai ir ribotas puslapiavimas |
+| SQLite konfliktai su atskirais DbContext | Abu kontekstai iš anksto mato Pending: pay/pay, pay/cancel abiem laimėjimo tvarkomis, cancel/cancel; taip pat tikrai persidengiantys pay/pay ir pay/cancel su užtvara prieš SaveChanges |
+| SQLite klaidos | Dirbtinė antros licencijos INSERT klaida palieka Pending ir 0 naujų licencijų; tikras rašymo užraktas grąžina Retry, o atlaisvinus tą patį užsakymą galima apmokėti |
+| MVC HTTP integracija | WebApplicationFactory + atskira laikina SQLite DB + tikras Identity prisijungimas ir slapukas. Checkout → Create → Pay → Details → Licenses; atšaukimas; pakartotas Pay / Cancel; kito kliento ID; trūkstamas antiforgery; netinkami filtrai ir įvestis; GET nekeičia būsenos |
+| Migracijos | `dotnet ef database update --no-build` sėkminga; `dotnet ef migrations has-pending-model-changes --no-build` nerado skirtumų (komandos vykdytos Web aplanke) |
+| Kestrel už agento smėliadėžės ribų | /Products, /Identity/Account/Login, /Identity/Account/Register: 200. Anoniminiai /Orders/Checkout?productId=1, /Orders, /Licenses: 302 į Identity prisijungimą. Procesas po patikros sustabdytas |
 
-## Paleidimo bandymo ribotumas
+HTTP integracijos testai nekeičia vietinės projekto DB, naudoja tik testų atmintyje sugeneruotus slaptažodžius, laikinus SQLite failus ir laikiną Data Protection provider. Tik testų hoste pašalinami logavimo provider, kad Windows EventLog prieiga netrukdytų testuoti MVC. Programos saugumo ir logavimo nustatymai nepakeisti. Nauja priklausomybė tik Tests projekte: Microsoft.AspNetCore.Mvc.Testing 10.0.14 ir Web projekto nuoroda.
 
-Paleista `dotnet run --project .\LicenseManager.Web\LicenseManager.Web.csproj --no-build --launch-profile http`. Procesas paskelbė `http://localhost:5232`, bet agento aplinkoje buvo DPAPI raktų iššifravimo klaidų ir Windows EventLog prieigos klaida (`Cannot open log for source '.NET Runtime'`, `Access is denied`). Pirma GET `/` užklausa baigėsi `RemoteDisconnected`, todėl kitų suplanuotų URL užklausos nebuvo įvykdytos. Procesas sustabdytas. Tai nepavykęs paleistos svetainės patikrinimas, nors build ir Core testai sėkmingi; priežastis matoma šio proceso žurnale, veikimas įprastame naudotojo terminale dar nepatvirtintas. Raktai netrinti, logavimo ar saugumo nustatymai nekeisti.
+Agentui apribotoje smėliadėžėje įprastas paleidimas pakartojo ankstesnes DPAPI / EventLog prieigos klaidas, GET /Products nutrūko be HTTP atsakymo. Tas pats kodas paleistas už šio ribojimo ribų startavo be šių klaidų ir grąžino aukščiau nurodytus atsakymus. HTTP profilis perspėjo, kad nenustatytas HTTPS peradresavimo portas; naršyklėje rekomenduojamas https profilis. Automatinės grafinės naršyklės, vizualinio / mobiliojo išdėstymo ir pirkimo su naudotojo vietinėmis paskyromis patikra neatlikta.
 
-## Planuojama, tik gavus atitinkamo etapo užduotį
+## Dabartinė apimtis ir likę etapai
 
-| Promptas | Etapas | Būsena |
-|---|---|---|
-| 1 | Vieno produkto pirkimas, DI, savininko kontrolė, mokėjimo pakartojimai ir SQLite lygiagretumo testai | Kitas; nepradėtas |
-| 2 | CreatorVault UI ir navigacija | Planuojama |
-| 3 | Auditas | Planuojama |
-| 4 | Katalogas, kategorijos, produkto administravimas | Planuojama |
-| 5 | Privatūs failai ir versijos | Planuojama |
-| 6 | Licencijų planai ir Admin veiksmai | Planuojama |
-| 7 | Kontroliuojamas tikras atsisiuntimas | Planuojama |
-| 8 | Krepšelis ir kainodara | Planuojama |
-| 9 | Kuponai | Planuojama |
-| 10 | Klientai ir teisės | Planuojama |
-| 11 | Pagalba ir atsisiuntimų atstatymo prašymai | Planuojama |
-| 12 | Vidiniai pranešimai | Planuojama |
-| 13 | Pirkėjų atsiliepimai | Planuojama |
-| 14 | API raktai ir integracijų API | Planuojama |
-| 15 | Ataskaitos ir Admin dashboard | Planuojama |
-| 16 | Demonstraciniai duomenys, UI užbaigimas ir regresija | Planuojama |
-| 17 | Galutinė veikiančio C# ir endpointų ataskaita | Planuojama |
+2026-12-07 pakartotinai pamatuota laikinu Roslyn įrankiu už repo ribų, ta pačia komentarų šalinimo metodika kaip BASELINE. Core + Web be migracijų: **1165 fizinės, 904 netuščios kodo eilutės be komentarų**; atmetus ir vien skliaustus / kabliataškius turinčias eilutes – **655**. Atskirai: Tests 854 fizinės / 706 kodo, migracijos ir snapshot 2130 / 1660, konsolinis prototipas 128 / 109. Neįtraukti bin/obj, generated failai, tools, Razor/HTML/CSS/JS. Tai šaltinio matavimas, ne kiekvieno seno Core metodo naudojimo per UI įrodymas ir ne pasiektas 5000+ tikslas; ankstesnis neprijungtas pirkimo rinkinys dabar naudojamas MVC scenarijuje.
 
-## Kaip patikrinti naršyklėje ir pasiruošti promptui 1
+[Faktinių endpointų inventoriuje](actual-endpoints.csv) yra 14 savo MVC action įrašų (6 ankstesni ir 8 nauji). Tai nėra visų Identity, statinių failų ar MVC alias maršrutų skaičius. Planuojamas CSV nepakeistas: /Orders/Create šiame etape kuria vieno produkto užsakymą, todėl dar neatitinka būsimo krepšelio POST /orders scenarijaus.
 
-Šie veiksmai skirti naudotojui; šiame etape jie nebuvo sėkmingai atlikti:
+Kitas etapas, tik gavus užduotį: promptas 2, CreatorVault UI. Vėliau lieka auditas, katalogo plėtra, privatūs failai, licencijų planai, tikri atsisiuntimai, krepšelis (promptas 8), kuponai ir likę plane išvardyti moduliai. Dabartinis atsisiuntimų skaitiklis dar nereiškia įgyvendinto ZIP perdavimo. Create užsakymo POST pakartojimas gali sukurti atskirą Pending užsakymą; šiame etape idempotentiški mokėjimo ir atšaukimo veiksmai, o checkout idempotency raktas numatytas krepšelio etape.
 
-1. Peržiūrėk `git status --short --untracked-files=all`, naujus dokumentus ir savo jau turėtą planą / CSV. Užbaigus savo patikrą išsaugok pasirinktus failus commit; šakos iš naujo kurti nereikia.
-2. Prieš keisdamas DB schemą sustabdyk svetainę ir pasidaryk `LicenseManager.Web/licenseManager.db` atsarginę kopiją už Git ribų; jei yra SQLite WAL / SHM failų, naudok nuoseklią SQLite kopiją arba kopijuok tik uždarius visus rašytojus. Šiame etape atsarginė kopija nekurta ir schema nekeista.
-3. Iš įprasto savo terminalo projekto šaknyje paleisk `dotnet run --project .\LicenseManager.Web\LicenseManager.Web.csproj --launch-profile https`. Pagal dabartinį profilį atidaryk `https://localhost:7001/Products`; galutinį adresą tikrink terminale. HTTP profilis naudoja `http://localhost:5232`. Jei pasikartoja DPAPI / EventLog klaida, pirmiausia išspręsk paleidimo aplinkos problemą atskiru remonto etapu, netrindamas raktų ir DB.
-4. Patikrink produktų sąrašą, `/Identity/Account/Login` ir `/Identity/Account/Register`. Su esama savo paskyra patikrink prisijungimą ir atsijungimą. Neprisijungus `/Products/Create` turi prašyti prisijungti; prisijungus be Admin negalima gauti kūrimo formos. Su esamu Admin patikrink formos validaciją ir, jei nori pakeisti savo demo duomenis, naujo produkto išsaugojimą. Naujas įrašas yra realus DB pakeitimas.
-5. Užsakymų ir mano licencijų puslapių dabar nėra. Jų atsiradimas ir saugus pirkimas yra prompto 1 rezultatas, ne šio etapo patikros sąlyga.
-6. Gavęs veikiančią vietinę pradžią ir išsaugojęs pakeitimus, pateik atskirą promptą 1 iš `CODEX_PLANAS.md`; jis turi remtis šia būsena. SQLite integraciniams testams reikės Web projekto nuorodos. Naują migraciją kurk tik jei reikia schemos pakeitimo: unikalaus OrderItemId indekso jau nereikia kurti antrą kartą.
+## Siūloma rankinė patikra naršyklėje
+
+Šiuos veiksmus dar turi atlikti naudotojas; jie nėra atliktos grafinės naršyklės patikros ataskaita.
+
+1. Projekto šaknyje paleisk `dotnet run --project .\LicenseManager.Web\LicenseManager.Web.csproj --launch-profile https`. Dabartinis adresas `https://localhost:7001`; patikrink terminalo išvestį. Jei naršyklė klausia, pasitikėk savo vietiniu ASP.NET Development sertifikatu.
+2. Atidaryk /Products, paspausk „Pirkti“. Neprisijungus turi atsidaryti Identity prisijungimas. Prisijunk arba užregistruok savo bandomą paskyrą; po registracijos, jei reikia, grįžk į /Products ir „Pirkti“.
+3. Checkout peržiūroje turi būti produkto DB kaina ir pranešimas „Mokėjimo imitacija – tikri pinigai nenuskaitomi“. Vien atidarymas neturi sukurti užsakymo. Spausk „Sukurti užsakymą“: Details turi rodyti „Laukia apmokėjimo“, kainą ir „Neišduota“.
+4. Prieš apmokėdamas tą patį Pending užsakymą atidaryk dviejuose skirtukuose. Pirmame spausk „Imituoti apmokėjimą“, antrame pakartok. Abu turi rodyti tą pačią galutinę būseną ir tą patį licencijos raktą. „Mano licencijos“ turi rodyti vieną šio pirkimo licenciją, jos detalės – tą patį raktą ir 0 / 3 skaitiklį.
+5. Sukurk kitą užsakymą ir spausk „Atšaukti užsakymą“. Jis turi likti atšauktas, nauja licencija neišduodama. Jei dar vieną Pending užsakymą atidarysi dviejuose skirtukuose ir viename apmokėsi, kitame atšauksi, laimės pirmas išsaugotas galutinis veiksmas: apmokėtas turi vieną licenciją, atšauktas – nė vienos.
+6. Nukopijuok savo /Orders/Details/{id} ir /Licenses/Details/{id} adresus. Atskiroje privačioje naršyklės sesijoje prisijunk antru klientu: šie adresai turi grąžinti 404, sąrašuose pirmo kliento įrašų nėra. Su pirmu klientu patikrink užsakymų būsenų filtrą ir licencijų produkto / aktyvumo filtrus.
+7. Peržiūrėk diff ir tik po savo patikros atlik commit. Papildomai tikrintini mobilus išdėstymas, klaviatūra ir realios vietinės sesijos; šio etapo automatika patvirtina HTTP elgseną.
 
 ## Paprastas paaiškinimas
 
-Šis etapas užfiksavo, kas projekte jau yra ir kas dar nebaigta. Kompiliatorius priima programos kodą, o 41 testas patikrina esamas produktų ir licencijų taisykles. Pirkimo paslauga parašyta, tačiau svetainės puslapiai jos dar nekviečia. Kitame etape reikės sujungti pirkimą su prisijungusiu naudotoju, puslapiais ir duomenų baze bei patikrinti pakartotinius ir vienalaikius veiksmus. Prieš tai savo terminale reikia patvirtinti svetainės paleidimą, nes agento aplinkoje jis nebuvo sėkmingas.
+Prisijungęs klientas dabar gali pasirinkti vieną produktą, sukurti užsakymą ir imituoti jo apmokėjimą arba jį atšaukti. Kainą ir paskyros tapatybę nustato serveris, o kitų klientų užsakymai ir licencijos neprieinami. Pakartotas ar vienalaikis apmokėjimas nesukuria antros licencijos tai pačiai eilutei ir nekeičia jau išduoto rakto. Apmokėjimo būsena ir licencijos išsaugomos kartu, todėl klaidos atveju nelieka dalinai apmokėto užsakymo. Tikri pinigai nenuskaitomi, o krepšelis ir failų atsisiuntimas bus atskiruose etapuose.

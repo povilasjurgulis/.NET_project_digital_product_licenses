@@ -264,6 +264,7 @@ namespace LicenseManager.Web.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("PaymentStatus")
+                        .IsConcurrencyToken()
                         .HasColumnType("INTEGER");
 
                     b.HasKey("OrderId");

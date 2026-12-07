@@ -21,6 +21,7 @@
             <th>ID</th>
             <th>Pavadinimas</th>
             <th>Kaina, EUR</th>
+            <th>Pirkimas</th>
         </tr>
     </thead>
 
@@ -31,6 +32,7 @@
                 <td>@product.Id</td>
                 <td>@product.Name</td>
                 <td>@product.Price.ToString("0.00")</td>
+                <td><a asp-controller="Orders" asp-action="Checkout" asp-route-productId="@product.Id" class="btn btn-primary">Pirkti</a></td>
             </tr>
         }
     </tbody>

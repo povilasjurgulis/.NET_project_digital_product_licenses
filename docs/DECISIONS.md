@@ -1,5 +1,21 @@
 # Projekto sprendimai
 
+## D008. Promptas 1 sujungia esamą pirkimą su MVC
+
+2026-12-07. Vienintelis PurchaseService perkeltas į Services ir užregistruotas scoped DI. Nauji Orders / Licenses valdikliai naudoja tą pačią paslaugą; klientą nustato Identity UserManager, o kainą – serverio DB užklausa. Palikti tradiciniai MVC adresai `/Orders/Checkout?productId=...`, POST `/Orders/Create`, `/Orders/Details/{id}`, POST `/Orders/Pay/{id}`, POST `/Orders/Cancel/{id}`, `/Licenses` ir `/Licenses/Details/{id}`. Užsakymų sąrašas pridedamas tam, kad būtų galima grįžti prie Pending užsakymo; abu privatūs sąrašai filtruojami ir apriboti 20 įrašų puslapyje. Privatiems atsakymams nustatytas NoStore. Krepšelis ir jo checkout idempotency raktas lieka promptui 8; šiame etape pakartojimo saugumas taikomas mokėjimui ir atšaukimui.
+
+## D009. SQLite optimistinis būsenos tikrinimas ir viena išsaugojimo transakcija
+
+`PaymentStatus.IsConcurrencyToken()` prideda pradinę būseną prie EF UPDATE sąlygos. Pirmas Pending → Paid arba Pending → Cancelled įrašymas laimi; antro pasenusio UPDATE paveiktų eilučių skaičius 0, o jo transakcijos pakeitimai atšaukiami. Pay/pay papildomai saugo jau esamas unikalus `Licenses.OrderItemId` indeksas: net jeigu EF pirmiau bando INSERT, dublis nepraeina ir visas nesėkmingas SaveChanges atšaukiamas. Vienas SaveChanges išsaugo būseną ir visas naujas licencijas; atskirų licencijų commit nėra. Po concurrency / unique konflikto tracker išvalomas ir skaitomas išsaugotas savininko rezultatas. SQLite busy / locked po provider timeout grąžina Retry, UI leidžia bandyti dar kartą; neriboto retry ciklo nėra. Paid / Cancelled atgal neperjungiami, todėl atskiro SQLite rowversion ar proceso atminties užrakto nereikia.
+
+Nauja migracija `20261207174337_PaymentStatusConcurrency` užfiksuoja pakeistus EF metaduomenis snapshot ir migracijų istorijoje. SQL schema nesikeičia: Up / Down sąmoningai be SQL operacijų. Esami unikalūs indeksai nedubliuojami, senos migracijos neperrašomos. Prieš vietinį pritaikymą naudota SQLite backup API su kopija `%TEMP%\LicenseManager.Practice-backups\before-purchase-20261207T174713Z.db`; esamų programos lentelių įrašų palyginimas po migracijos patvirtino, kad jie nepakitę.
+
+## D010. Web scenarijus tikrinamas HTTP ir tikra SQLite
+
+Tests referencuoja Web ir naudoja Microsoft.AspNetCore.Mvc.Testing 10.0.14. Public partial Program reikalingas testų hostui. Tik testuose naudojamos laikinos failinės SQLite DB su tikromis migracijomis, du klientai, tikras Identity cookie prisijungimas, antiforgery ir laikinas Data Protection provider. Testų hostas nesikreipia į vietinę DB ar DPAPI raktus ir pašalina logavimo provider; programos logavimo / saugumo konfigūracija nekeičiama. Atskirų DbContext testai iš anksto perskaito Pending abiem veiksmais, taip pat naudoja užtvarą prieš du realiai persidengiančius SaveChanges. Tikrinami abu pay/cancel laimėjimo variantai, pay/pay, cancel/cancel, įterpimo klaidos rollback ir tikras SQLite rašymo užraktas. Visas rinkinys: 57 sėkmingi atvejai (41 ankstesnis, 16 naujų).
+
+Įprastas Kestrel paleidimas agento smėliadėžėje pakartojo D007 aplinkos klaidas. Paleidus tą patį kodą už jos ribų, katalogo / Identity GET grąžino 200, privatūs anoniminiai GET – 302 į prisijungimą. Grafinės naršyklės ir vietinės naudotojo paskyros pirkimo patikra pateikta kaip rankiniai STATUS žingsniai. Toliau pateikiami D001–D007 yra ankstesnio prompto 0 istoriniai sprendimai.
+
 2026-12-07. Šis žurnalas aprašo priimtus sprendimus ir patikrintus pagrindus. Būsimo etapo variantas nėra laikomas jau įgyvendintu sprendimu.
 
 ## D001. Vietinis kodas ir naudotojo darbas yra atskaitos taškas

@@ -1,0 +1,38 @@
+@model OrderDetailsViewModel
+@{ ViewData["Title"] = $"Užsakymas #{Model.OrderId}"; }
+<h1>Užsakymas #@Model.OrderId</h1>
+<partial name="_PaymentNotice" />
+@if (TempData["PurchaseMessage"] is string message)
+{
+    <p class="alert alert-info" role="status">@message</p>
+}
+<p>Būsena: <strong><partial name="_OrderStatus" model="Model.PaymentStatus" /></strong></p>
+<p>Sukurtas: @Model.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</p>
+<div class="table-responsive">
+    <table class="table">
+        <thead><tr><th>Produktas</th><th>Kaina, EUR</th><th>Licencijos raktas</th></tr></thead>
+        <tbody>
+        @foreach (var item in Model.Items)
+        {
+            <tr><td>@item.ProductName</td><td>@item.Price.ToString("0.00")</td><td class="text-break">@(item.LicenseKey ?? "Neišduota")</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+<p>Iš viso: <strong>@Model.Total.ToString("0.00") EUR</strong></p>
+@if (Model.PaymentStatus == OrderPaymentStatus.Pending)
+{
+    <div class="d-flex gap-2 mb-3">
+        <form asp-action="Pay" asp-route-id="@Model.OrderId" method="post">
+            <button type="submit" class="btn btn-success">Imituoti apmokėjimą</button>
+        </form>
+        <form asp-action="Cancel" asp-route-id="@Model.OrderId" method="post">
+            <button type="submit" class="btn btn-outline-danger">Atšaukti užsakymą</button>
+        </form>
+    </div>
+}
+else
+{
+    <p>Užsakymas užbaigtas. Jo būsenos keisti nebegalima.</p>
+}
+<a asp-action="Index">Mano užsakymai</a> | <a asp-controller="Licenses" asp-action="Index">Mano licencijos</a>

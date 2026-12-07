@@ -1,0 +1,40 @@
+@model LicenseListViewModel
+@{ ViewData["Title"] = "Mano licencijos"; }
+<h1>Mano licencijos</h1>
+<form method="get" asp-action="Index" class="mb-3">
+    <label for="Search">Produktas</label>
+    <input asp-for="Search" maxlength="100" class="form-control" />
+    <label for="IsActive">Būsena</label>
+    <select asp-for="IsActive" class="form-select">
+        <option value="">Visos</option><option value="true">Aktyvios</option><option value="false">Sustabdytos</option>
+    </select>
+    <button class="btn btn-outline-primary mt-2" type="submit">Filtruoti</button>
+</form>
+@if (Model.Items.Count == 0)
+{
+    <p>Šiame puslapyje licencijų nėra. Licencija išduodama po imituoto apmokėjimo.</p>
+    <a asp-controller="Products" asp-action="Index">Rinktis produktą</a>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Produktas</th><th>Būsena</th><th>Užsakymas</th><th>Licencija</th></tr></thead>
+            <tbody>
+            @foreach (var license in Model.Items)
+            {
+                <tr>
+                    <td>@license.ProductName</td><td>@(license.IsActive ? "Aktyvi" : "Sustabdyta")</td>
+                    <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@license.OrderId">#@license.OrderId</a></td>
+                    <td><a asp-action="Details" asp-route-id="@license.LicenseId">Peržiūrėti licenciją</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+<nav aria-label="Licencijų puslapiai">
+    @if (Model.Page > 1) { <a asp-action="Index" asp-route-search="@Model.Search" asp-route-isActive="@Model.IsActive" asp-route-page="@(Model.Page - 1)">Ankstesnis</a> }
+    <span>Puslapis @Model.Page</span>
+    @if (Model.HasNext) { <a asp-action="Index" asp-route-search="@Model.Search" asp-route-isActive="@Model.IsActive" asp-route-page="@(Model.Page + 1)">Kitas</a> }
+</nav>

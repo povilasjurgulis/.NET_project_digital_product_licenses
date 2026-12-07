@@ -14,5 +14,9 @@ public interface IPurchaseService
 
     Task<PurchaseOutcome> CancelAsync(string clientId, int orderId); // Atšaukia užsakymą
 
-    Task<List<MyLicenseViewModel>> GetLicensesAsync(string clientId); // Gauna naudotojo licencijų sąrašą
+    Task<LicenseListViewModel> GetLicensesAsync(string clientId, string? search, bool? isActive, int page);
+
+    Task<MyLicenseViewModel?> GetLicenseAsync(string clientId, int licenseId);
+
+    Task<OrderListViewModel> GetOrdersAsync(string clientId, OrderPaymentStatus? status, int page);
 }

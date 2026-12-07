@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
+using LicenseManager.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +29,7 @@ builder.Services
     .AddEntityFrameworkStores<AppDbContext>();
 
 builder.Services.AddRazorPages();
+builder.Services.AddScoped<IPurchaseService, PurchaseService>();
 
 var app = builder.Build();
 
@@ -83,3 +85,5 @@ if (args.Contains("--assign-admin")) // Patikrinamas paleidimo argumentas
 }
 
 app.Run();
+
+public partial class Program { }

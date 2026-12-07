@@ -1,0 +1,8 @@
+@model MyLicenseViewModel
+@{ ViewData["Title"] = "Licencijos informacija"; }
+<h1>@Model.ProductName licencija</h1>
+<p>Būsena: <strong>@(Model.IsActive ? "Aktyvi" : "Sustabdyta")</strong></p>
+<p>Licencijos raktas: <code class="text-break">@Model.LicenseKey</code></p>
+<p>Atsisiuntimų skaitiklis: @Model.DownloadCount / @Model.DownloadLimit</p>
+<a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">Užsakymas #@Model.OrderId</a> |
+<a asp-action="Index">Mano licencijos</a>
