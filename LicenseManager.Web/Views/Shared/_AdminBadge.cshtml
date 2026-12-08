@@ -1,0 +1,2 @@
+@model AdminBadge
+<span class="badge text-bg-primary admin-unread-count" data-unread-badge="@Model.Kind" hidden="@(Model.Count==0)" aria-label="@Model.Count @Model.Label">@(Model.Count>99?"99+":Model.Count.ToString())</span>

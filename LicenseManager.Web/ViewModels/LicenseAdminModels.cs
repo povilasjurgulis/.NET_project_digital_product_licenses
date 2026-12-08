@@ -4,6 +4,8 @@ namespace LicenseManager.Web.ViewModels;
 
 public class LicensePlanForm
 {
+    public bool UseExpiryChoice {get;set;}
+    public bool NoExpiry {get;set;}=true;
     [Required, StringLength(100)] public string Name { get; set; } = "";
     [Range(0,1000000)] public int DownloadLimit { get; set; } = 3;
     [Range(1,36500)] public int? ValidityDays { get; set; }
@@ -22,6 +24,8 @@ public class LicenseAdminQuery : SearchQuery
 }
 public class AdminLicenseListViewModel
 {
+    public List<NamedChoice> Products {get;init;}=new();
+    public List<NamedChoice> Customers {get;init;}=new();
     public LicenseAdminQuery Query { get; init; } = new();
     public List<License> Items { get; init; } = new();
     public bool HasNext { get; init; }
@@ -40,6 +44,7 @@ public class BulkLicenseForm
 }
 public class GrantLicenseForm
 {
+    [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever] public List<Product> Products {get;set;}=new();
     [Required, EmailAddress, StringLength(256)] public string ClientEmail { get; set; } = "";
     [Range(1,int.MaxValue)] public int ProductId { get; set; }
     [Required, StringLength(500)] public string Reason { get; set; } = "";

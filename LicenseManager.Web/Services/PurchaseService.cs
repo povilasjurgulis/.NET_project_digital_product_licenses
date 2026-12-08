@@ -8,30 +8,30 @@ public class PurchaseService : IPurchaseService
 {
     private readonly AppDbContext _context;
     private readonly TimeProvider _clock;
+    private readonly CurrencyCatalog _currencies;
 
-    public PurchaseService(AppDbContext context, TimeProvider? clock = null)
+    public PurchaseService(AppDbContext context, TimeProvider? clock = null, CurrencyCatalog? currencies = null)
     {
         _context = context;
+        _currencies = currencies ?? CurrencyCatalog.Default;
         _clock = clock ?? TimeProvider.System;
     }
 
-    public Task<CheckoutViewModel?> GetCheckoutAsync(int productId)
+    // Compatibility for existing EUR callers; all availability/pricing rules stay in PricingService.
+    public async Task<CheckoutViewModel?> GetCheckoutAsync(int productId)
     {
-        return _context.Products
-            .AsNoTracking()
-            .Where(product => product.Id == productId && !product.IsArchived && !product.Category.IsArchived && !product.DefaultLicensePlan.IsArchived)
-            .Select(product => new CheckoutViewModel
-            {
-                ProductId = product.Id,
-                ProductName = product.Name,
-                Price = product.Price
-            })
-            .SingleOrDefaultAsync();
+        try
+        {
+            var quote=await new PricingService(_context,_clock,_currencies).QuoteAsync("",productId,"EUR");
+            var line=quote.Lines.Single();
+            return new(){ProductId=line.Product.Id,ProductName=line.Product.Name,Price=line.Price};
+        }
+        catch(BusinessException){return null;}
     }
 
     public Task<int?> CreateOrderAsync(string clientId, int productId) => CreateCheckoutAsync(clientId, Guid.NewGuid().ToString("N"), productId);
 
-    public async Task<int?> CreateCheckoutAsync(string clientId, string key, int? productId = null)
+    public async Task<int?> CreateCheckoutAsync(string clientId, string key, int? productId = null, string? currency = null, string? expectedFingerprint = null)
     {
         CheckClientId(clientId);
         if (!Guid.TryParseExact(key, "N", out _)) throw new BusinessException("Refresh checkout and try again.");
@@ -40,9 +40,10 @@ public class PurchaseService : IPurchaseService
         var existing = await _context.Orders.AsNoTracking().SingleOrDefaultAsync(x => x.ClientId == clientId && x.CheckoutKey == key);
         if (existing is not null) return existing.OrderId;
         PriceQuote quote;
-        try { quote = await new PricingService(_context, _clock).QuoteAsync(clientId, productId); }
-        catch (BusinessException) when (productId.HasValue) { return null; }
-        var order = new Order(clientId) { CheckoutKey = key, Discount = quote.Discount, CouponCode = quote.CouponCode, CouponSnapshot = quote.CouponSnapshot };
+        try { quote = await new PricingService(_context, _clock, _currencies).QuoteAsync(clientId, productId, productId.HasValue ? currency : null); }
+        catch (BusinessException) when (productId.HasValue && expectedFingerprint is null) { return null; }
+        if(expectedFingerprint is not null && expectedFingerprint != quote.Fingerprint) throw new BusinessException("Prices or license terms changed. Review the updated total and confirm again.");
+        var order = new Order(clientId) { Currency = quote.Currency, CheckoutKey = key, Discount = quote.Discount, CouponCode = quote.CouponCode, CouponSnapshot = quote.CouponSnapshot };
         foreach (var line in quote.Lines)
         {
             var item = new OrderItem(line.Product.Id, line.Price) { CartItemId = line.CartItemId };
@@ -86,7 +87,7 @@ public class PurchaseService : IPurchaseService
             CreatedAtUtc = order.OrderCreationDate,
             Origin = order.Origin,
             PaymentStatus = order.PaymentStatus,
-            Discount = order.Discount, CouponCode = order.CouponCode,
+            Discount = order.Discount, CouponCode = order.CouponCode, Currency = order.Currency,
 
             Items = order.Items
                 .Select(item => new OrderLineViewModel
@@ -122,7 +123,7 @@ public class PurchaseService : IPurchaseService
             {
                 if (order.Items.Count == 0 || order.Items.Any(x => x.Product.IsArchived || x.Product.Category.IsArchived || x.Product.DefaultLicensePlan.IsArchived))
                     return PurchaseOutcome.InvalidState;
-                await new CouponService(_context, _clock).ConsumeAsync(clientId, order);
+                await new CouponService(_context, _clock,_currencies).ConsumeAsync(clientId, order);
                 order.MarkAsPaid();
                 await new NotificationService(_context, _clock).QueueAsync(clientId, $"payment:{orderId}", "Your purchase is ready", "Open My Library to download your products.", $"/Orders/Details/{orderId}");
                 foreach (var item in order.Items) _context.Licenses.Add(new License(item, _clock.GetUtcNow().UtcDateTime));

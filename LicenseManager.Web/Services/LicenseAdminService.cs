@@ -21,7 +21,7 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
             _=>rows
         };
         var items=await rows.Include(x=>x.OrderItem.Order).OrderByDescending(x=>x.LicenseId).Skip((query.Page-1)*query.PageSize).Take(query.PageSize+1).ToListAsync();
-        return new() {Query=query,Items=items.Take(query.PageSize).ToList(),HasNext=items.Count>query.PageSize};
+        return new() {Query=query,Items=items.Take(query.PageSize).ToList(),HasNext=items.Count>query.PageSize,Products=await new NamedChoicesService(db).ProductsAsync(query.ProductId),Customers=await new NamedChoicesService(db).CustomersAsync(query.ClientId)};
     }
     public async Task<AdminLicenseDetailsViewModel?> GetAsync(int id, SearchQuery query)
     {
@@ -49,6 +49,7 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
         foreach(var license in licenses) await ApplyAsync(license,form.Action,new() {Reason=form.Reason});
         await db.SaveChangesAsync();await tx.CommitAsync();
     }
+    public async Task FillGrantAsync(GrantLicenseForm form)=>form.Products=await db.Products.AsNoTracking().OrderBy(x=>x.Name).Take(100).ToListAsync();
     public async Task<int> GrantAsync(GrantLicenseForm form)
     {
         ValidateReason(form.Reason);
@@ -67,7 +68,7 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
         audit.Record("Order.AdminGrant","Order",order.OrderId.ToString(),form.Reason,"",$"Client={user.Id}; Product={product.Id}; Price=0; License={license.LicenseId}");
         await db.SaveChangesAsync();await tx.CommitAsync();return license.LicenseId;
     }
-    private async Task ApplyAsync(License license,string action,LicenseChangeForm form)
+    private async Task ApplyAsync(License license,string action,LicenseChangeForm form,bool notify=true)
     {
         string before=Summary(license);
         switch(action)
@@ -82,9 +83,10 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
             default:throw new BusinessException("Unknown license action.");
         }
         audit.Record("License."+action,"License",license.LicenseId.ToString(),form.Reason,before,Summary(license));
-        string client = await db.OrderItems.Where(x=>x.OrderItemId==license.OrderItemId).Select(x=>x.Order.ClientId).SingleAsync();
+        if(!notify)return;
+        var owner = await db.OrderItems.Where(x=>x.OrderItemId==license.OrderItemId).Select(x=>new {Client=x.Order.ClientId,Product=x.Product.Name}).SingleAsync();
         string title = action=="Reset" ? "Download counter reset" : action=="Suspend" ? "License suspended" : action=="Activate" ? "License activated" : "License updated";
-        await new NotificationService(db,clock).QueueAsync(client,$"license:{license.LicenseId}:{license.Revision}",title,"View the current license details.",$"/Licenses/Details/{license.LicenseId}");
+        await new NotificationService(db,clock).QueueAsync(owner.Client,$"license:{license.LicenseId}:{license.Revision}",title,$"{owner.Product}: view your current license details.",$"/Licenses/Details/{license.LicenseId}");
     }
     // The caller owns the transaction: request decision and counter reset commit together.
     public async Task ResetWithinTransactionAsync(int id, string reason)
@@ -92,7 +94,7 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
         if (db.Database.CurrentTransaction is null) throw new InvalidOperationException("A transaction is required.");
         ValidateReason(reason);
         var license = await db.Licenses.SingleOrDefaultAsync(x => x.LicenseId == id) ?? throw new BusinessException("License not found.");
-        await ApplyAsync(license, "Reset", new LicenseChangeForm { Reason = reason });
+        await ApplyAsync(license, "Reset", new LicenseChangeForm { Reason = reason },false);
     }
     private static void ValidateReason(string reason)
     {

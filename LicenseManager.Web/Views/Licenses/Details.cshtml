@@ -5,12 +5,12 @@
 <span class="status-badge">@license.Download.Status</span></div>
 <section class="surface license-summary">
 <div><span class="help-label">Remaining downloads</span><strong class="counter-value">@license.Download.Remaining</strong><small>Counts transfer starts.</small></div>
-<div><span class="help-label">Plan</span><strong>@license.PlanName</strong></div>
+<div><span class="help-label">Plan</span><strong>@UiLabels.Plan(license.PlanName)</strong></div>
 <div><span class="help-label">Expires (UTC)</span><strong>@(license.ExpiresAtUtc?.ToString("dd MMM yyyy, HH:mm") ?? "No expiry")</strong></div>
 <div><form asp-controller="Downloads" asp-action="Issue" asp-route-id="@license.LicenseId" method="post"><button class="btn btn-primary" disabled="@(!license.Download.CanDownload)">Download ZIP</button></form></div>
 </section>
 @if (license.Download.Reason is string reason) { <p class="availability-reason mt-3" role="status">@reason</p> }
-@if(license.Download.CanRequestReset) { <a asp-controller="Support" asp-action="New" asp-route-licenseId="@license.LicenseId" asp-route-kind="DownloadReset">Request download reset</a> } else { <a asp-controller="Support" asp-action="New" asp-route-licenseId="@license.LicenseId">Get help</a> }<partial name="_DownloadHelp" />
+@if(license.PendingResetId.HasValue){<a asp-controller="Support" asp-action="Details" asp-route-id="@license.PendingResetId">View reset request</a>} else if(license.Download.CanRequestReset) { <a asp-controller="Support" asp-action="New" asp-route-licenseId="@license.LicenseId" asp-route-kind="DownloadReset">Request download reset</a> } else { <a asp-controller="Support" asp-action="New" asp-route-licenseId="@license.LicenseId">Get help</a> }<partial name="_DownloadHelp" />
 <details class="technical-details"><summary>License key</summary><code class="text-break">@license.LicenseKey</code></details>
 <p class="secondary-links"><a asp-controller="Orders" asp-action="Details" asp-route-id="@license.OrderId">Order details</a><a asp-controller="Downloads" asp-action="History" asp-route-licenseId="@license.LicenseId">Download History</a></p>
 <section id="versions">

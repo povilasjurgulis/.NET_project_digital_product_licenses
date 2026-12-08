@@ -1,7 +1,7 @@
 @model CatalogListViewModel
 <form method="get" class="compact-filters" role="search">
 <div class="search-control"><label for="q">Search products</label><input id="q" name="q" value="@Model.Query.Q" maxlength="100" placeholder="Product name or type" class="form-control" /></div>
-<div><label for="categoryId">Category</label><select id="categoryId" name="categoryId" class="form-select"><option value="">All categories</option>@foreach (var category in Model.Categories) { <option value="@category.Id" selected="@(Model.Query.CategoryId==category.Id)">@category.Name</option> }</select></div>
+<div><label for="categoryId">Category</label><select id="categoryId" name="categoryId" class="form-select"><option value="">All categories</option>@foreach (var category in Model.Categories) { <option value="@category.Id" selected="@(Model.Query.CategoryId==category.Id)">@UiLabels.Category(category)</option> }</select></div>
 <div><label for="sort">Sort by</label><select id="sort" name="sort" class="form-select"><option value="newest" selected="@(Model.Query.Sort=="newest")">Newest</option><option value="oldest" selected="@(Model.Query.Sort=="oldest")">Oldest</option><option value="name" selected="@(Model.Query.Sort=="name")">Name</option></select></div>
 <button type="submit" class="btn btn-outline-primary">Filter</button>
 <details class="filter-options"><summary>More filters</summary><div class="advanced-filters">

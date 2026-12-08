@@ -14,7 +14,7 @@ public class LicensesController(LicenseAdminService licenses) : AdminController
         if(!ModelState.IsValid) return BadRequest();
         var model=await licenses.GetAsync(id,query);return model is null ? NotFound() : View(model);
     }
-    [HttpGet("grant")] public IActionResult Grant()=>View(new GrantLicenseForm());
+    [HttpGet("grant")] public async Task<IActionResult> Grant(){var form=new GrantLicenseForm();await licenses.FillGrantAsync(form);return View(form);}
     [HttpPost("grant")]
     public async Task<IActionResult> Grant(GrantLicenseForm form)
     {
@@ -23,7 +23,7 @@ public class LicensesController(LicenseAdminService licenses) : AdminController
             try { int id=await licenses.GrantAsync(form);TempData["Message"]="License granted with a separate EUR 0.00 order.";return RedirectToAction(nameof(Details),new{id}); }
             catch(BusinessException ex) {ModelState.AddModelError("",ex.Message);}
         }
-        return View(form);
+        await licenses.FillGrantAsync(form);return View(form);
     }
     [HttpPost("{id:int}/suspend")] public Task<IActionResult> Suspend(int id,LicenseChangeForm form)=>Change(id,"Suspend",form);
     [HttpPost("{id:int}/activate")] public Task<IActionResult> Activate(int id,LicenseChangeForm form)=>Change(id,"Activate",form);

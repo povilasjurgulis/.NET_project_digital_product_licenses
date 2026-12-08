@@ -78,6 +78,6 @@ public class LicenseManagementTests
         string details=await client.GetStringAsync($"/Licenses/Details/{id}");
         Assert.Contains("Suspended",details);
         Assert.Equal(HttpStatusCode.BadRequest,(await admin.PostAsync($"/admin/licenses/{id}/activate",new FormUrlEncodedContent(new[]{KeyValuePair.Create("Reason","x")}))).StatusCode);
-        Assert.Contains("Standartinis",await admin.GetStringAsync("/admin/license-plans"));
+        Assert.Contains("Standard",await admin.GetStringAsync("/admin/license-plans"));
     }
 }

@@ -4,7 +4,7 @@
 <form method="get" class="compact-filters"><div><label for="q">Code</label><input id="q" name="q" value="@Model.Query.Q" maxlength="100" class="form-control" /></div><button class="btn btn-outline-primary">Search</button></form>
 @if (Model.Items.Count == 0) { <p class="empty-state">No coupons found.</p> }
 @foreach (var c in Model.Items) {
-<article class="surface mb-3"><h2>@c.Code <span class="status-badge">@(c.IsActive ? "Active" : "Inactive")</span></h2><p>@c.Value.ToString("N2") @(c.Kind == CouponKind.Percentage ? "%" : "EUR") · Used @c.UsedCount / @(c.GlobalLimit?.ToString() ?? "Unlimited")</p>
+<article class="surface mb-3"><h2>@c.Code <span class="status-badge">@(c.IsActive ? "Active" : "Inactive")</span></h2><p>@c.Value.ToString("N2") @(c.Kind == CouponKind.Percentage ? "%" : c.Currency) · Used @c.UsedCount / @(c.GlobalLimit?.ToString() ?? "Unlimited")</p>
 <div class="action-row"><a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-outline-primary">Edit coupon</a>
 <form asp-action="@(c.IsActive ? "Deactivate" : "Activate")" asp-route-id="@c.Id" method="post" class="action-row"><label class="visually-hidden" for="reason-@c.Id">Reason</label><input id="reason-@c.Id" name="reason" placeholder="Reason" required maxlength="500" class="form-control" /><button class="btn btn-outline-secondary">@(c.IsActive ? "Deactivate" : "Activate")</button></form></div></article> }
 @if (Model.Query.Page > 1 || Model.HasNext) { <nav class="pagination-bar" aria-label="Coupon pages">@if (Model.Query.Page > 1) { <a asp-route-q="@Model.Query.Q" asp-route-page="@(Model.Query.Page-1)">Previous</a> }<span>Page @Model.Query.Page</span>@if (Model.HasNext) { <a asp-route-q="@Model.Query.Q" asp-route-page="@(Model.Query.Page+1)">Next</a> }</nav> }

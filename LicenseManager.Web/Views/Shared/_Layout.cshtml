@@ -1,3 +1,5 @@
+@using System.Security.Claims
+@inject LicenseManager.Web.Services.CartService Cart
 @{
     string area = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
     string controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
@@ -31,12 +33,12 @@
 {
 <a class="btn btn-outline-primary admin-entry @(area == "Admin" ? "active" : "")" aria-current="@(area == "Admin" ? "page" : null)" asp-area="Admin" asp-controller="Products" asp-action="Index">Admin</a>
 }
-@if (User.Identity?.IsAuthenticated == true) { <a class="btn btn-outline-secondary" asp-area="" asp-controller="Cart" asp-action="Index">Cart</a> }<partial name="_LoginPartial" />
+@if (User.Identity?.IsAuthenticated == true) { int cartCount=await Cart.CountAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!); <a class="btn btn-outline-secondary cart-nav" asp-area="" asp-controller="Cart" asp-action="Index"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg> Cart <span class="badge text-bg-primary" aria-label="@cartCount @(cartCount==1?"item":"items") in cart">@cartCount</span></a> }<partial name="_CurrencySelector" /><partial name="_LoginPartial" />
 </div>
 </nav>
 </header>
 <main id="content" class="container page-content" tabindex="-1">
-@if (TempData["Message"] is string message) { <div class="alert alert-info" role="status">@message</div> }
+@if (TempData["Message"] is string message) { <div class="alert alert-info" role="status">@message @if(TempData["CartAdded"] is not null){<a asp-area="" asp-controller="Cart" asp-action="Index">View cart</a>}</div> }
 @RenderBody()
 </main>
 <footer class="site-footer container"><span>CreatorVault</span><a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a></footer>

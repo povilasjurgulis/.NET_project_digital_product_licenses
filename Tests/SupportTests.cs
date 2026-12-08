@@ -12,7 +12,7 @@ public class SupportTests
     public async Task Rejection_and_close_never_reset_and_new_request_requires_reaching_limit()
     {
         await using var database=await PurchaseDatabase.CreateAsync();await using var db=database.Open();var request=await Request(db);
-        await Service(db).ChangeAsync("client-b",request.Ticket,"Reject",new(){Reason="Insufficient reason"});
+        await Service(db).ChangeAsync("client-b",request.Ticket,"Reject",new(){Reason="Insufficient reason",CustomerMessage="Please contact us with more detail."});
         await Service(db).ChangeAsync("client-b",request.Ticket,"Approve",new(){Reason="Replay after rejection"});
         Assert.Equal(3,(await db.Licenses.SingleAsync()).DownloadCount);
         int next=await Service(db).CreateAsync("client-a",new(){Subject="Another request",Kind=SupportKind.DownloadReset,LicenseId=request.License,Text="More information"});

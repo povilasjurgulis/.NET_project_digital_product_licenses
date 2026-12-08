@@ -1,0 +1,6 @@
+@inject LicenseManager.Web.Services.CurrencyCatalog Currencies
+@inject LicenseManager.Web.Services.CurrencySelection Selection
+@{string selected=await Selection.CurrentAsync();}
+<form asp-area="" asp-controller="Currency" asp-action="Select" method="post" class="currency-selector">
+<input type="hidden" name="returnUrl" value="@(Context.Request.Path+Context.Request.QueryString)" />
+<label for="storeCurrency" class="visually-hidden">Store currency</label><select id="storeCurrency" name="currency" class="form-select form-select-sm">@foreach(var code in Currencies.Supported){<option value="@code" selected="@(code==selected)">@code</option>}</select><button class="btn btn-sm btn-outline-secondary" type="submit">Set currency</button></form>

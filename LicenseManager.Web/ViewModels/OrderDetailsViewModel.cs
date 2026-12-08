@@ -4,6 +4,7 @@ namespace LicenseManager.Web.ViewModels;
 public class OrderDetailsViewModel
 {
     public int OrderId { get; init; }
+    public string Currency { get; init; } = "EUR";
     public OrderOrigin Origin { get; init; }
 
     public DateTime CreatedAtUtc { get; init; }

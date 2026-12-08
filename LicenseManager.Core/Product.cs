@@ -2,6 +2,8 @@ using System;
 
 public class Product
 {
+    public bool HasEurPrice { get; set; } = true;
+    public List<ProductPrice> CurrencyPrices { get; set; } = new();
     public string Description { get; set; } = "";
     public int CategoryId { get; set; } = 1;
     public Category Category { get; private set; } = null!;

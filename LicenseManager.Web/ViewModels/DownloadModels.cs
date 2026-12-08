@@ -10,6 +10,8 @@ public class DownloadQuery : SearchQuery
 }
 public class DownloadHistoryViewModel
 {
+    public List<NamedChoice> Licenses {get;set;}=new();
+    public List<NamedChoice> Customers {get;set;}=new();
     public DownloadQuery Query { get; init; } = new();
     public List<DownloadAttempt> Items { get; init; } = new();
     public bool HasNext { get; init; }

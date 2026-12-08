@@ -1,5 +1,7 @@
 # Skaitmeninių produktų platforma: įgyvendinimo planas ir Codex promptai
 
+**2026-12-08 valiutų ir UX taisyklė prieš C:** palaikomos EUR / USD / GBP yra atskiros administratoriaus kainos, ne EUR pervadinimas ar FX. Currencies:Supported konfigūracija ir CurrencyCatalog / PricingService yra autoritetingi; dabartinė precision=2. Product.Price yra tik istorinis / suderinamumo EUR laukas; kitoms valiutoms naudoti ProductPrice ir bendrą servisą. Order.Currency ir pinigų / plano kopijos yra istorinės. Būsimi API turi grąžinti ISO valiutą ir aiškius minor units / precision, o trūkstamą kainą skirti nuo 0. Reports / dashboard / CSV privalo grupuoti pagal užsakymo valiutą (įskaitant istorines); skirtingų valiutų nesumuoti ir nekonvertuoti automatiškai. API kūrimas / ataskaitos tebėra C apimtis, ši užduotis jų nepradeda. Admin unread per administrator, checkout review ir reset vidinių / kliento žinučių taisyklės D022–D024 privalomos vėlesniems pakeitimams.
+
 **Naujausia UI taisyklė (naudotojo pavedimas prieš B bloką):** visa klientų, Admin ir Identity UI anglų kalba, įskaitant validaciją ir paslaugų pranešimus; en-GB formatas ir UTC žymos. Ši taisyklė pakeičia žemiau esančius istorinius lietuviško UI reikalavimus. Dokumentacija / galutinės ataskaitos lieka lietuviškos, saugomas naudotojų turinys neverčiamas. My Library turi tiesioginį apsaugotą Download ZIP, o upload → draft → publish lieka atskiri veiksmai. B blokas (8–13) įgyvendintas pagal 2026-12-08 pavedimą; C nepradėti be atskiros užduoties.
 
 **Failų pavadinimai ir vieta projekte:**

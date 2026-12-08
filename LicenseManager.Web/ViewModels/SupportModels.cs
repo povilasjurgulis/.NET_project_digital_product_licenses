@@ -10,6 +10,7 @@ public class SupportQuery : SearchQuery
 }
 public class SupportForm
 {
+    [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever] public List<MyLicenseViewModel> LicenseChoices { get; set; } = new();
     [Required, StringLength(150)] public string Subject { get; set; } = "";
     [EnumDataType(typeof(SupportKind))] public SupportKind Kind { get; set; }
     [Range(1, int.MaxValue)] public int? LicenseId { get; set; }
@@ -21,11 +22,15 @@ public class SupportReply
 }
 public class SupportDecisionForm
 {
+    [StringLength(1000), Display(Name="Message to customer")] public string? CustomerMessage { get; set; }
     [Required, StringLength(500)] public string Reason { get; set; } = "";
     [EnumDataType(typeof(SupportStatus))] public SupportStatus Status { get; set; }
 }
-public record SupportList(List<SupportTicket> Items, SupportQuery Query, bool HasNext, bool IsAdmin);
-public record SupportConversation(SupportTicket Ticket, List<SupportMessage> Messages, SearchQuery Query, bool HasNext, bool IsAdmin);
+public record SupportList(List<SupportTicket> Items, SupportQuery Query, bool HasNext, bool IsAdmin)
+{public HashSet<int> UnreadIds {get;init;} = new();}
+public record SupportContext(string Product,string CustomerEmail,int? LicenseId,int Used,int Limit,string RequestReason);
+public record SupportConversation(SupportTicket Ticket, List<SupportMessage> Messages, SearchQuery Query, bool HasNext, bool IsAdmin)
+{public SupportContext Context {get;init;}=new("","",null,0,0,"");}
 
 public static class SupportLabels
 {

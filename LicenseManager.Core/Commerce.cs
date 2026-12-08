@@ -15,12 +15,15 @@ public class CartItem
 public class CartState
 {
     public string ClientId { get; set; } = "";
+    public string Currency { get; set; } = "EUR";
     public string? CouponCode { get; set; }
 }
 
 public enum CouponKind { Percentage, Fixed }
 public class Coupon
 {
+    public string Currency { get; set; } = "EUR";
+    public string MinimumCurrency { get; set; } = "EUR";
     public int Id { get; set; }
     public string Code { get; set; } = "";
     public CouponKind Kind { get; set; }

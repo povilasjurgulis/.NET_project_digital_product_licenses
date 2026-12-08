@@ -17,4 +17,7 @@ public class AuditService(AppDbContext db, IHttpContextAccessor http, TimeProvid
     }
 }
 
-public class BusinessException(string message) : Exception(message);
+public class BusinessException(string message) : Exception(message)
+{
+    public string? Field {get;init;}
+}

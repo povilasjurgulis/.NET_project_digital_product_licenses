@@ -1,6 +1,7 @@
 public enum ReviewStatus { Pending, Approved, Rejected }
 public class Review
 {
+    public long CustomerActivityVersion { get; set; } = 1;
     public int Id { get; set; }
     public string ClientId { get; set; } = "";
     public int ProductId { get; set; }

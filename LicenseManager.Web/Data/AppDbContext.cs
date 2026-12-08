@@ -37,6 +37,17 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<Product>().Property(x=>x.HasEurPrice).HasDefaultValue(true);
+        modelBuilder.Entity<ProductPrice>().HasKey(x=>new{x.ProductId,x.Currency});
+        modelBuilder.Entity<ProductPrice>().HasOne<Product>().WithMany(x=>x.CurrencyPrices).HasForeignKey(x=>x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ProductPrice>().ToTable(t=>t.HasCheckConstraint("CK_ProductPrice_Currency", "Currency <> 'EUR' AND length(Currency) = 3 AND AmountMinor >= 0"));
+        modelBuilder.Entity<AdminSeenItem>().HasKey(x=>new{x.AdminId,x.Kind,x.EntityId});
+        modelBuilder.Entity<AdminSeenItem>().HasOne<IdentityUser>().WithMany().HasForeignKey(x=>x.AdminId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Review>().Property(x=>x.CustomerActivityVersion).HasDefaultValue(1L);
+        modelBuilder.Entity<CartState>().Property(x=>x.Currency).HasDefaultValue("EUR");
+        modelBuilder.Entity<Order>().Property(x=>x.Currency).HasDefaultValue("EUR");
+        modelBuilder.Entity<Coupon>().Property(x=>x.Currency).HasDefaultValue("EUR");
+        modelBuilder.Entity<Coupon>().Property(x=>x.MinimumCurrency).HasDefaultValue("EUR");
         modelBuilder.Entity<Review>().HasIndex(x=>new{x.ClientId,x.ProductId}).IsUnique().HasFilter("\"IsDeleted\" = 0");
         modelBuilder.Entity<Review>().Property(x=>x.Revision).IsConcurrencyToken();
         modelBuilder.Entity<Review>().Property(x=>x.Text).HasMaxLength(2000);

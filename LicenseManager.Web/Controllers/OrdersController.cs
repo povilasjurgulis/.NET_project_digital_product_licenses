@@ -8,7 +8,7 @@ namespace LicenseManager.Web.Controllers;
 
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class OrdersController(IPurchaseService purchases, UserManager<IdentityUser> users) : Controller
+public class OrdersController(IPurchaseService purchases, UserManager<IdentityUser> users, PricingService pricing, CurrencySelection selection, CheckoutReviewService review, CatalogService catalog) : Controller
 {
     private string ClientId => users.GetUserId(User)!;
 
@@ -25,17 +25,32 @@ public class OrdersController(IPurchaseService purchases, UserManager<IdentityUs
     public async Task<IActionResult> Checkout([Range(1, int.MaxValue)] int productId)
     {
         if (!ModelState.IsValid) return BadRequest();
-        var model = await purchases.GetCheckoutAsync(productId);
-        return model is null ? NotFound() : View(model);
+        return await CheckoutView(productId,Guid.NewGuid().ToString("N"));
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Range(1, int.MaxValue)] int productId, [RegularExpression("^[a-fA-F0-9]{32}$")] string? checkoutKey = null)
+    public async Task<IActionResult> Create([Range(1, int.MaxValue)] int productId, [RegularExpression("^[a-fA-F0-9]{32}$")] string? checkoutKey = null, string? reviewToken = null)
     {
         if (!ModelState.IsValid) return BadRequest();
-        int? id = await purchases.CreateCheckoutAsync(ClientId, checkoutKey ?? Guid.NewGuid().ToString("N"), productId);
-        return id is null ? NotFound() : RedirectToAction(nameof(Details), new { id });
+        checkoutKey ??= Guid.NewGuid().ToString("N");
+        try
+        {
+            var accepted=review.Read(reviewToken,ClientId,productId);
+            int? id=await purchases.CreateCheckoutAsync(ClientId,checkoutKey,productId,accepted.Currency,accepted.Fingerprint);
+            return id is null?NotFound():RedirectToAction(nameof(Details),new{id});
+        }
+        catch(BusinessException ex){ModelState.AddModelError("",ex.Message);return await CheckoutView(productId,checkoutKey);}
+    }
+
+    private async Task<IActionResult> CheckoutView(int productId,string key)
+    {
+        try
+        {
+            var quote=await pricing.QuoteAsync(ClientId,productId,await selection.CurrentAsync());
+            return View("Checkout",new LicenseManager.Web.ViewModels.CheckoutPage(quote,key,review.Create(ClientId,productId,quote),productId));
+        }
+        catch(BusinessException ex){TempData["Message"]=ex.Message;return await catalog.GetAsync(productId) is null?NotFound():RedirectToAction("Details","Products",new{id=productId});}
     }
 
     [HttpGet]

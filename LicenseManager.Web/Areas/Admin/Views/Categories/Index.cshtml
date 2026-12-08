@@ -7,7 +7,7 @@
 @foreach(var category in Model.Items)
 {
 <article class="surface mb-3"><p>#@category.Id · @(category.IsArchived ? "Archived" : "Active")</p>
-<form asp-action="Edit" asp-route-id="@category.Id" method="post"><label for="name-@category.Id">Name</label><input id="name-@category.Id" name="Name" value="@category.Name" required maxlength="100" class="form-control" /><button class="btn btn-outline-primary">Rename</button></form>
+<form asp-action="Edit" asp-route-id="@category.Id" method="post"><label for="name-@category.Id">Name</label><input id="name-@category.Id" name="Name" value="@UiLabels.Category(category)" required maxlength="100" class="form-control" /><button class="btn btn-outline-primary">Rename</button></form>
 @if(!category.IsArchived) { <form asp-action="Archive" asp-route-id="@category.Id" method="post" data-confirm="Archive this category and hide its products from new purchases?"><button class="btn btn-outline-danger">Archive</button></form> }
 </article>
 }

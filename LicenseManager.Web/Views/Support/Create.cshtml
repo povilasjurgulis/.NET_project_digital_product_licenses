@@ -1,9 +1,15 @@
 @model SupportForm
-@{ ViewData["Title"]="New support request"; }
-<a asp-action="Index" class="back-link">Back to Support</a><h1>New support request</h1>
-<form asp-action="Create" method="post" class="surface checkout-panel"><div asp-validation-summary="All" class="text-danger"></div>
+@{ bool reset=Model.Kind==SupportKind.DownloadReset; var license=Model.LicenseChoices.FirstOrDefault(x=>x.LicenseId==Model.LicenseId); ViewData["Title"]=reset?"Request download reset":"New support request"; }
+<a asp-action="Index" class="back-link">Back to Support</a><h1>@ViewData["Title"]</h1>
+<form asp-action="Create" method="post" class="surface checkout-panel"><div asp-validation-summary="All" class="text-danger" role="alert"></div>
+@if(reset){
+<h2>@license?.ProductName</h2><p>@UiLabels.Plan(license?.PlanName??"") · License #@Model.LicenseId · @license?.DownloadCount / @license?.DownloadLimit transfer starts</p>
+<input asp-for="Kind" type="hidden" /><input asp-for="LicenseId" type="hidden" /><input asp-for="Subject" type="hidden" />
+<label asp-for="Text">Why do you need another download?</label><textarea asp-for="Text" class="form-control" maxlength="2000" rows="3" required placeholder="Briefly describe what happened."></textarea><span asp-validation-for="Text" class="text-danger"></span>
+<button class="btn btn-primary">Request download reset</button>
+}else{
 <label asp-for="Subject">Subject</label><input asp-for="Subject" class="form-control" maxlength="150" required />
-<label asp-for="Kind">Request type</label><select asp-for="Kind" class="form-select"><option value="0">General</option><option value="1">Download reset</option></select>
-<label asp-for="LicenseId">Your license ID (required for a download reset)</label><input asp-for="LicenseId" class="form-control" min="1" />
-<label asp-for="Text">Message</label><textarea asp-for="Text" class="form-control" maxlength="2000" rows="5" required></textarea>
-<button class="btn btn-primary">Send request</button></form>
+<input asp-for="Kind" type="hidden" value="General" /><label asp-for="LicenseId">Related product (optional)</label><select asp-for="LicenseId" class="form-select"><option value="">General question</option>@foreach(var l in Model.LicenseChoices){<option value="@l.LicenseId">@l.ProductName · License #@l.LicenseId</option>}</select>
+<label asp-for="Text">Message</label><textarea asp-for="Text" class="form-control" maxlength="2000" rows="4" required></textarea><button class="btn btn-primary">Send request</button>
+}
+<a asp-controller="Licenses" asp-action="Index" class="btn btn-outline-secondary">Cancel</a></form>

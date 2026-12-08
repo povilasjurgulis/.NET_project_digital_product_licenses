@@ -7,7 +7,7 @@ public class CatalogService(AppDbContext db)
 {
     public async Task<CatalogListViewModel> ListAsync(CatalogQuery query, bool admin = false)
     {
-        var rows = db.Products.AsNoTracking().Include(x => x.Category).Include(x=>x.DefaultLicensePlan).AsQueryable();
+        var rows = db.Products.AsNoTracking().Include(x=>x.CurrencyPrices).Include(x => x.Category).Include(x=>x.DefaultLicensePlan).AsQueryable();
         if (!admin) rows = rows.Where(x => !x.IsArchived && !x.Category.IsArchived && !x.DefaultLicensePlan.IsArchived);
         else if (query.Archived.HasValue) rows = rows.Where(x => x.IsArchived == query.Archived.Value);
         if (!string.IsNullOrWhiteSpace(query.Q)) rows = rows.Where(x => x.Name.Contains(query.Q) || x.Description.Contains(query.Q) || x.Kind.Contains(query.Q));
@@ -24,6 +24,6 @@ public class CatalogService(AppDbContext db)
             Categories = await db.Categories.AsNoTracking().Where(x => !x.IsArchived).OrderBy(x => x.Name).Take(100).ToListAsync() };
     }
 
-    public Task<Product?> GetAsync(int id, bool admin = false) => db.Products.AsNoTracking().Include(x => x.Category).Include(x=>x.DefaultLicensePlan)
+    public Task<Product?> GetAsync(int id, bool admin = false) => db.Products.AsNoTracking().Include(x=>x.CurrencyPrices).Include(x => x.Category).Include(x=>x.DefaultLicensePlan)
         .SingleOrDefaultAsync(x => x.Id == id && (admin || (!x.IsArchived && !x.Category.IsArchived && !x.DefaultLicensePlan.IsArchived)));
 }

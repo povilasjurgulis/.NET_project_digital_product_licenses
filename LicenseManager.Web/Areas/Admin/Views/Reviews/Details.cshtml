@@ -1,0 +1,7 @@
+@model Review
+@{ViewData["Title"]="Review details";}
+<a class="back-link" asp-action="Index">Back to Review moderation</a><h1>@Model.Product.Name</h1>
+<section class="surface" data-item-detail><p><strong>@Model.Rating / 5</strong> · <span class="status-badge">@Model.Status</span> · @Model.UpdatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</p><p class="message-text">@Model.Text</p>
+<partial name="_SeenAcknowledgement" model='new SeenAcknowledgement("Reviews",Model.Id,Model.CustomerActivityVersion)' /></section>
+@if(Model.ModerationReason is not null){<details class="technical-details"><summary>Moderation reason</summary><p>@Model.ModerationReason</p></details>}
+<div class="reset-actions mt-3"><form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="surface"><label for="approveReason">Reason (required)</label><input id="approveReason" name="Reason" required maxlength="500" class="form-control" /><button class="btn btn-primary">Approve review</button></form><form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="surface"><label for="rejectReason">Rejection reason (required)</label><input id="rejectReason" name="Reason" required maxlength="500" class="form-control" /><button class="btn btn-outline-danger">Reject review</button></form></div>

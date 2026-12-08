@@ -29,9 +29,13 @@ public class LibraryService(IPurchaseService purchases, AppDbContext db, Release
             .Where(x => products.Contains(x.ProductId) && x.Status == ReleaseStatus.Published)
             .GroupBy(x => x.ProductId).Select(g => new { ProductId = g.Key, ReleaseId = g.Max(x => x.Id) })
             .ToDictionaryAsync(x => x.ProductId, x => x.ReleaseId);
+        int[] licenseIds=items.Select(x=>x.LicenseId).ToArray();
+        var pending=await db.Set<SupportTicket>().AsNoTracking().Where(x=>x.LicenseId.HasValue && licenseIds.Contains(x.LicenseId.Value) && x.Kind==SupportKind.DownloadReset && x.Decision==ResetDecision.Pending)
+            .ToDictionaryAsync(x=>x.LicenseId!.Value,x=>x.Id);
         DateTime now = clock.GetUtcNow().UtcDateTime;
         foreach (var license in items)
         {
+            license.PendingResetId=pending.TryGetValue(license.LicenseId,out int requestId)?requestId:null;
             int? release = latest.TryGetValue(license.ProductId, out int id) ? id : null;
             var failure = DownloadEligibility.Check(license.IsActive, license.ExpiresAtUtc, license.DownloadCount,
                 license.DownloadLimit, OrderPaymentStatus.Paid, license.Origin, now);

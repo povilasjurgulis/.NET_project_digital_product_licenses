@@ -120,7 +120,7 @@ public class DownloadService(AppDbContext db, IFileStorage storage, TimeProvider
         if(query.Result.HasValue) rows=rows.Where(x=>x.Result==query.Result);
         if(!string.IsNullOrWhiteSpace(query.Q)) rows=rows.Where(x=>x.License!=null && x.License.OrderItem.Product.Name.Contains(query.Q));
         var items=await rows.OrderByDescending(x=>x.Id).Skip((query.Page-1)*query.PageSize).Take(query.PageSize+1).ToListAsync();
-        return new() {Query=query,Items=items.Take(query.PageSize).ToList(),HasNext=items.Count>query.PageSize,IsAdmin=admin};
+        return new() {Query=query,Items=items.Take(query.PageSize).ToList(),HasNext=items.Count>query.PageSize,IsAdmin=admin,Licenses=await new NamedChoicesService(db).LicensesAsync(client,admin,query.LicenseId),Customers=admin?await new NamedChoicesService(db).CustomersAsync(query.ClientId):new()};
     }
     private static bool ValidToken(string token)=>token.Length==43 && Regex.IsMatch(token,"^[A-Za-z0-9_-]+$");
     private static string Hash(string token)=>Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

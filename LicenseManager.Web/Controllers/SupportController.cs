@@ -13,14 +13,26 @@ public class SupportController(SupportService support) : Controller
     private string Client=>User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     [HttpGet("")] public async Task<IActionResult> Index(SupportQuery query)=>!ModelState.IsValid?BadRequest():View(await support.ListAsync(Client,query));
     [HttpGet("create")]
-    public IActionResult New(int? licenseId=null,SupportKind kind=SupportKind.General)=>View("Create",new SupportForm {LicenseId=licenseId,Kind=kind});
+    public async Task<IActionResult> New(int? licenseId=null,SupportKind kind=SupportKind.General)
+    {
+        var form=new SupportForm{LicenseId=licenseId,Kind=kind};
+        try{await support.FillFormAsync(Client,form);}catch(BusinessException){return NotFound();}
+        if(kind==SupportKind.DownloadReset && !licenseId.HasValue){TempData["Message"]="Choose a product in My Library to request a reset.";return RedirectToAction("Index","Licenses");}
+        if(licenseId.HasValue && kind==SupportKind.DownloadReset && await support.PendingResetAsync(Client,licenseId.Value) is int pending)return RedirectToAction(nameof(Details),new{id=pending});
+        return View("Create",form);
+    }
     [HttpPost("")]
     public async Task<IActionResult> Create(SupportForm form)
     {
+        try{await support.FillFormAsync(Client,form);}catch(BusinessException){return NotFound();}
+        if(form.Kind==SupportKind.DownloadReset)ModelState.Remove(nameof(form.Subject));
         if(ModelState.IsValid)
         {
-            try {int id=await support.CreateAsync(Client,form);return RedirectToAction(nameof(Details),new{id});}
-            catch(BusinessException ex) {ModelState.AddModelError("",ex.Message);}
+            try {int id=await support.CreateAsync(Client,form);if(form.Kind==SupportKind.DownloadReset)TempData["Message"]="Download reset requested";return RedirectToAction(nameof(Details),new{id});}
+            catch(BusinessException ex) {
+                if(form.Kind==SupportKind.DownloadReset && form.LicenseId.HasValue && await support.PendingResetAsync(Client,form.LicenseId.Value) is int pending)return RedirectToAction(nameof(Details),new{id=pending});
+                ModelState.AddModelError("",ex.Message);
+            }
         }
         return View(form);
     }

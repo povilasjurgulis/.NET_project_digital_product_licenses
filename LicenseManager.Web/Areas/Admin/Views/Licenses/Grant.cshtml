@@ -4,6 +4,6 @@
 <form asp-action="Grant" method="post" class="surface" data-confirm="Grant this customer a new license?">
 <div asp-validation-summary="All" class="text-danger" role="alert"></div>
 <label asp-for="ClientEmail">Customer account email</label><input asp-for="ClientEmail" class="form-control" />
-<label asp-for="ProductId">Product ID</label><input asp-for="ProductId" type="number" min="1" class="form-control" />
+<label for="grantProductSearch">Find product</label><input id="grantProductSearch" type="search" class="form-control" data-choice-search="ProductId" data-choice-url="/admin/options/products" placeholder="Search products by name" /><label asp-for="ProductId">Product</label><select asp-for="ProductId" class="form-select"><option value="">Choose a product</option>@foreach(var p in Model.Products){<option value="@p.Id">@p.Name</option>}</select>
 <label asp-for="Reason">Reason</label><textarea asp-for="Reason" class="form-control"></textarea>
 <button class="btn btn-primary">Grant license</button></form>

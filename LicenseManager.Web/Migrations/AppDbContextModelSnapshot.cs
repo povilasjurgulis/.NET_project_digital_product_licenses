@@ -16,6 +16,28 @@ namespace LicenseManager.Web.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
 
+            modelBuilder.Entity("AdminSeenItem", b =>
+                {
+                    b.Property<string>("AdminId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("SeenAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Version")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("AdminId", "Kind", "EntityId");
+
+                    b.ToTable("AdminSeenItem");
+                });
+
             modelBuilder.Entity("AuditEntry", b =>
                 {
                     b.Property<long>("Id")
@@ -97,6 +119,12 @@ namespace LicenseManager.Web.Migrations
                     b.Property<string>("CouponCode")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("EUR");
+
                     b.HasKey("ClientId");
 
                     b.ToTable("CartStates");
@@ -150,6 +178,12 @@ namespace LicenseManager.Web.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("EUR");
+
                     b.Property<DateTime?>("EndsAtUtc")
                         .HasColumnType("TEXT");
 
@@ -161,6 +195,12 @@ namespace LicenseManager.Web.Migrations
 
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("MinimumCurrency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("EUR");
 
                     b.Property<long>("MinimumTotal")
                         .HasColumnType("INTEGER");
@@ -654,6 +694,12 @@ namespace LicenseManager.Web.Migrations
                     b.Property<string>("CouponSnapshot")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("EUR");
+
                     b.Property<long>("Discount")
                         .HasColumnType("INTEGER");
 
@@ -751,6 +797,11 @@ namespace LicenseManager.Web.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("HasEurPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
                     b.Property<bool>("IsArchived")
                         .HasColumnType("INTEGER");
 
@@ -788,6 +839,7 @@ namespace LicenseManager.Web.Migrations
                             CoverPath = "/images/product-cover.svg",
                             DefaultLicensePlanId = 1,
                             Description = "",
+                            HasEurPrice = true,
                             IsArchived = false,
                             Kind = "Presetai",
                             Name = "Shake Presets",
@@ -802,6 +854,7 @@ namespace LicenseManager.Web.Migrations
                             CoverPath = "/images/product-cover.svg",
                             DefaultLicensePlanId = 1,
                             Description = "",
+                            HasEurPrice = true,
                             IsArchived = false,
                             Kind = "Presetai",
                             Name = "Viral Transitions",
@@ -816,11 +869,31 @@ namespace LicenseManager.Web.Migrations
                             CoverPath = "/images/product-cover.svg",
                             DefaultLicensePlanId = 1,
                             Description = "",
+                            HasEurPrice = true,
                             IsArchived = false,
                             Kind = "Presetai",
                             Name = "Impact Presets",
                             Price = 5700L,
                             RequiredPlugins = ""
+                        });
+                });
+
+            modelBuilder.Entity("ProductPrice", b =>
+                {
+                    b.Property<int>("ProductId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Currency")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("AmountMinor")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ProductId", "Currency");
+
+                    b.ToTable("ProductPrice", t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductPrice_Currency", "Currency <> 'EUR' AND length(Currency) = 3 AND AmountMinor >= 0");
                         });
                 });
 
@@ -887,6 +960,11 @@ namespace LicenseManager.Web.Migrations
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("TEXT");
+
+                    b.Property<long>("CustomerActivityVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(1L);
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
@@ -973,6 +1051,9 @@ namespace LicenseManager.Web.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("CustomerActivityVersion")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("DecidedAtUtc")
                         .HasColumnType("TEXT");
 
@@ -981,6 +1062,9 @@ namespace LicenseManager.Web.Migrations
 
                     b.Property<int>("Decision")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("DecisionMessage")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("DecisionReason")
                         .HasColumnType("TEXT");
@@ -1016,6 +1100,15 @@ namespace LicenseManager.Web.Migrations
                     b.HasIndex("ClientId", "UpdatedAtUtc");
 
                     b.ToTable("SupportTicket");
+                });
+
+            modelBuilder.Entity("AdminSeenItem", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CartItem", b =>
@@ -1250,6 +1343,15 @@ namespace LicenseManager.Web.Migrations
                     b.Navigation("DefaultLicensePlan");
                 });
 
+            modelBuilder.Entity("ProductPrice", b =>
+                {
+                    b.HasOne("Product", null)
+                        .WithMany("CurrencyPrices")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ProductRelease", b =>
                 {
                     b.HasOne("Product", "Product")
@@ -1312,6 +1414,11 @@ namespace LicenseManager.Web.Migrations
             modelBuilder.Entity("Order", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Product", b =>
+                {
+                    b.Navigation("CurrencyPrices");
                 });
 #pragma warning restore 612, 618
         }

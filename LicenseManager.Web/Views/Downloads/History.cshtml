@@ -3,9 +3,9 @@
 <h1>Download History</h1><p>Times are UTC. Downloads count transfer starts.</p>
 <form method="get" class="compact-filters">
 <div><label for="q">Product</label><input id="q" name="q" value="@Model.Query.Q" maxlength="100" class="form-control" /></div>
-<div><label for="licenseId">License ID</label><input id="licenseId" name="licenseId" value="@Model.Query.LicenseId" type="number" min="1" class="form-control" /></div>
+<div><label for="licenseId">Product license</label><select id="licenseId" name="licenseId" class="form-select"><option value="">All licenses</option>@foreach(var l in Model.Licenses){<option value="@l.Value" selected="@(l.Value==Model.Query.LicenseId?.ToString())">@l.Label</option>}</select></div>
 <div><label for="result">Result</label><select id="result" name="result" class="form-select"><option value="">All</option>@foreach(var result in Enum.GetValues<DownloadResult>()) { <option value="@result" selected="@(Model.Query.Result==result)">@DownloadMessages.Describe(result)</option> }</select></div>
-@if(Model.IsAdmin) { <div><label for="clientId">Customer ID</label><input id="clientId" name="clientId" value="@Model.Query.ClientId" maxlength="100" class="form-control" /></div> }
+@if(Model.IsAdmin) { <div><label for="clientId">Customer</label><select id="clientId" name="clientId" class="form-select"><option value="">All customers</option>@foreach(var c in Model.Customers){<option value="@c.Value" selected="@(c.Value==Model.Query.ClientId)">@c.Label</option>}</select></div> }
 <button class="btn btn-primary">Filter</button></form>
 @if(Model.Items.Count==0) { <p class="empty-state">No downloads found.</p> }
 <div class="table-responsive"><table class="table"><thead><tr><th>Time (UTC)</th><th>Product / version</th><th>Result</th>@if(Model.IsAdmin) { <th>Customer / IP</th> }</tr></thead><tbody>

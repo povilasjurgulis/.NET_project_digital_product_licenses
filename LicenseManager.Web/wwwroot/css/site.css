@@ -98,3 +98,28 @@ h2 { font-size:1.2rem; } h3 { font-size:1.05rem; }
     .action-row > form { flex-wrap: wrap; }
     .checkout-panel { width: 100%; }
 }
+[hidden] { display: none !important; }
+.checkout-grid, .reset-actions { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); gap: 1.25rem; align-items: start; }
+.checkout-line { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--border, #293646); }
+.checkout-line:first-of-type { padding-top: 0; }
+.checkout-line h3 { font-size: 1.1rem; margin-bottom: .35rem; }
+.checkout-line strong, .price-summary dd { white-space: nowrap; }
+.price-summary div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; }
+.price-summary dt { font-weight: 400; }
+.price-summary dd { margin: 0; }
+.price-summary .summary-total { border-top: 1px solid #354153; font-size: 1.2rem; font-weight: 650; margin-top: .5rem; }
+.currency-selector { display: flex; align-items: center; gap: .35rem; margin: .25rem .4rem; }
+.currency-selector .form-select { width: auto; min-width: 5rem; margin: 0; }
+.currency-selector button { white-space: nowrap; }
+.cart-nav { white-space: nowrap; }
+.coupon-form fieldset, form.surface fieldset { border-bottom: 1px solid #293646; padding-bottom: 1.25rem; margin-bottom: 1.25rem; min-width: 0; }
+.coupon-form legend, form.surface legend { font-size: 1.2rem; font-weight: 600; }
+.unread-item { border-left: 3px solid #a68aff; background-color: #1b2031; }
+.unread-label { font-size: .75rem; color: #cfbaff; margin-right: .4rem; }
+.admin-unread-count { margin-left: .35rem; font-size: .7rem; }
+.admin-sidebar a { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.request-reason { border-top: 1px solid #293646; padding-top: .8rem; }
+.decision-Approved { color: #8de0c2; }.decision-Rejected { color: #ffb1b1; }
+.validation-summary-valid { display: none; }
+@media (max-width: 991px) { .checkout-grid, .reset-actions { grid-template-columns: minmax(0, 1fr); } .currency-selector { margin: .6rem 0; } }
+@media (max-width: 575px) { .checkout-line { flex-wrap: wrap; } .checkout-line > div { max-width: 100%; } .admin-sidebar a { display: inline-flex; } }

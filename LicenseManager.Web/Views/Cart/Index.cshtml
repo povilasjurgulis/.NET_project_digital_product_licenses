@@ -1,11 +1,17 @@
-@model List<CartItem>
-@{ ViewData["Title"] = "Cart"; }
+@model CartPage
+@inject LicenseManager.Web.Services.CurrencyCatalog Currencies
+@{ ViewData["Title"]="Cart"; string? couponError=TempData["CouponError"] as string ?? Model.Quote?.CouponError; }
 <div class="page-heading"><h1>Cart</h1><a asp-controller="Products" asp-action="Index">Continue shopping</a></div>
-@if (Model.Count == 0) { <section class="surface empty-state"><h2>Your cart is empty</h2><a class="btn btn-primary" asp-controller="Products" asp-action="Index">Browse Store</a></section> }
-else
-{
-<div class="surface table-responsive"><table class="table"><thead><tr><th>Product</th><th>Price (EUR)</th><th></th></tr></thead><tbody>
-@foreach (var item in Model) { <tr><td>@item.Product.Name @if (item.Product.IsArchived || item.Product.Category.IsArchived || item.Product.DefaultLicensePlan.IsArchived) { <span class="status-badge">Unavailable</span> }</td><td>@item.Product.Price.ToString("N2")</td><td><form asp-action="Remove" asp-route-productId="@item.ProductId" method="post"><button class="btn btn-sm btn-outline-secondary">Remove</button></form></td></tr> }
-</tbody></table></div>
-<div class="action-row mt-3"><form asp-action="Coupon" method="post" class="compact-filters"><div><label for="code">Coupon code</label><input id="code" name="code" maxlength="40" required class="form-control" /></div><button class="btn btn-outline-primary">Apply coupon</button></form><form asp-action="RemoveCoupon" method="post"><button class="btn btn-outline-secondary">Remove coupon</button></form><a class="btn btn-primary" asp-action="Checkout">Checkout</a></div>
+@if(Model.Items.Count==0){<section class="surface empty-state"><h2>Your cart is empty</h2><a class="btn btn-primary" asp-controller="Products" asp-action="Index">Browse Store</a></section>}
+else {
+<div class="checkout-grid"><section class="surface"><h2>Your products</h2>
+@foreach(var item in Model.Items){decimal? price=Currencies.Price(item.Product,Model.Currency);<article class="checkout-line"><div><h3>@item.Product.Name</h3><p class="help-label">@item.Product.DefaultLicensePlan.Name</p>@if(price is null){<p class="text-warning">Unavailable in @Model.Currency. Choose another currency or remove this item.</p>}</div><div class="text-end"><strong>@(price?.ToString("N2") ?? "Not priced") @Model.Currency</strong><form asp-action="Remove" asp-route-productId="@item.ProductId" method="post"><button class="btn btn-sm btn-outline-secondary">Remove</button></form></div></article>}
+<form asp-action="Clear" method="post" data-confirm="Clear your cart?"><button class="btn btn-outline-secondary">Clear cart</button></form></section>
+<section class="surface order-summary"><h2>Order summary</h2>
+@if(Model.Quote is not null){<partial name="_PriceSummary" model="Model.Quote" />}
+@if(Model.Error is not null){<p class="alert alert-warning" role="alert">@Model.Error</p>}
+<form asp-action="Coupon" method="post"><label for="code">Coupon code (optional)</label><div class="input-group"><input id="code" name="code" value="@(TempData["CouponInput"] as string ?? Model.CouponCode)" maxlength="40" class="form-control" aria-describedby="couponError" /><button class="btn btn-outline-primary">Apply coupon</button></div><p id="couponError" class="text-warning" role="status">@couponError</p></form>
+@if(Model.CouponCode is not null){<form asp-action="RemoveCoupon" method="post"><button class="btn btn-sm btn-outline-secondary">Remove coupon</button></form>}
+@if(Model.Quote is not null && Model.Quote.CouponError is null){<a class="btn btn-primary w-100 mt-3" asp-action="Checkout">Review checkout</a>}else{<button class="btn btn-primary w-100 mt-3" disabled>Review checkout</button>}
+</section></div>
 }

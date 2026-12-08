@@ -1,0 +1,4 @@
+@model SeenAcknowledgement
+<form asp-area="Admin" asp-controller="Activity" asp-action="Seen" asp-route-kind="@Model.Kind" asp-route-id="@Model.Id" method="post" data-seen-ack>
+<input type="hidden" name="version" value="@Model.Version" /><button class="btn btn-sm btn-outline-secondary" type="submit">Mark this item as viewed</button>
+</form>

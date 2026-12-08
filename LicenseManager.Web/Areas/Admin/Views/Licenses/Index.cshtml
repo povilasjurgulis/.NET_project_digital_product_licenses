@@ -3,8 +3,8 @@
 <h1>Licenses</h1><p><a asp-action="Grant" class="btn btn-primary">Grant license</a></p>
 <form method="get" class="compact-filters">
 <div><label for="q">Product or plan</label><input id="q" name="q" value="@Model.Query.Q" maxlength="100" class="form-control" /></div>
-<div><label for="clientId">Customer ID</label><input id="clientId" name="clientId" value="@Model.Query.ClientId" maxlength="100" class="form-control" /></div>
-<div><label for="productId">Product ID</label><input id="productId" name="productId" value="@Model.Query.ProductId" type="number" min="1" class="form-control" /></div>
+<div><label for="clientId">Customer</label><select id="clientId" name="clientId" class="form-select"><option value="">All customers</option>@foreach(var c in Model.Customers){<option value="@c.Value" selected="@(c.Value==Model.Query.ClientId)">@c.Label</option>}</select></div>
+<div><label for="productId">Product</label><select id="productId" name="productId" class="form-select"><option value="">All products</option>@foreach(var p in Model.Products){<option value="@p.Value" selected="@(p.Value==Model.Query.ProductId?.ToString())">@p.Label</option>}</select></div>
 <div><label for="status">Status</label><select id="status" name="status" class="form-select"><option value="all">All</option><option value="active" selected="@(Model.Query.Status=="active")">Active</option><option value="suspended" selected="@(Model.Query.Status=="suspended")">Suspended</option><option value="expired" selected="@(Model.Query.Status=="expired")">Expired</option><option value="limit" selected="@(Model.Query.Status=="limit")">Limit reached</option></select></div>
 <div><label for="pageSize">Page size</label><input id="pageSize" name="pageSize" type="number" min="1" max="100" value="@Model.Query.PageSize" class="form-control" /></div><button class="btn btn-primary">Filter</button></form>
 @if(Model.Items.Count==0) { <p class="empty-state">No licenses found.</p> }

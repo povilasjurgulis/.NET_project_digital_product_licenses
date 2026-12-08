@@ -21,6 +21,11 @@ public class LicensePlanService(AppDbContext db, AuditService audit)
         if(archive) p.IsArchived=true;
         else
         {
+            if(form?.UseExpiryChoice==true)
+            {
+                if(form.NoExpiry)form.ValidityDays=null;
+                else if(!form.ValidityDays.HasValue)throw new BusinessException("Enter a validity period or choose No expiry.");
+            }
             if(form is null || !System.ComponentModel.DataAnnotations.Validator.TryValidateObject(form,new(form),null,true))
                 throw new BusinessException("Check the plan name, limit and duration.");
             string normalized=form.Name.Trim().ToUpperInvariant();

@@ -2,6 +2,7 @@ namespace LicenseManager.Web.ViewModels;
 // Čia bus vienos eilutės duomenys puslapyje „Mano licencijos“:
 public class MyLicenseViewModel
 {
+    public int? PendingResetId {get;set;}
     public DateTime? ExpiresAtUtc { get; init; }
     public string PlanName { get; init; } = "";
     public int ProductId { get; init; }

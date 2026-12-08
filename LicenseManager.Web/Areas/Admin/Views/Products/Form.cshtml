@@ -1,19 +1,15 @@
 @model CreateProductViewModel
 @{ ViewData["Title"] = "Product details"; }
 <h1>Product details</h1>
-<form method="post" class="surface" asp-antiforgery="true">
-<div asp-validation-summary="All" class="text-danger" role="alert"></div>
-<label asp-for="Name"></label><input asp-for="Name" class="form-control" />
-<label asp-for="Price"></label><input asp-for="Price" type="text" inputmode="decimal" class="form-control" /><small>EUR, for example 47.99.</small>
-<label asp-for="Description"></label><textarea asp-for="Description" rows="5" class="form-control"></textarea>
-<label asp-for="CategoryId"></label><input asp-for="CategoryId" list="categories" class="form-control" />
-<datalist id="categories">@foreach(var category in Model.Categories) { <option value="@category.Id">@category.Name</option> }</datalist>
-<small>Enter a category ID or choose a suggestion.</small>
+<form method="post" class="surface" asp-antiforgery="true"><div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<fieldset><legend>Product</legend><label asp-for="Name"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span>
+<label asp-for="Description"></label><textarea asp-for="Description" rows="3" class="form-control"></textarea>
+<label asp-for="CategoryId">Category</label><select asp-for="CategoryId" class="form-select">@foreach(var category in Model.Categories){<option value="@category.Id">@UiLabels.Category(category)</option>}</select>
 <label asp-for="Kind"></label><input asp-for="Kind" class="form-control" />
-<label asp-for="DefaultLicensePlanId"></label><input asp-for="DefaultLicensePlanId" list="plans" class="form-control" />
-<datalist id="plans">@foreach(var plan in Model.Plans) { <option value="@plan.Id">@plan.Name · @plan.DownloadLimit transfer starts</option> }</datalist>
-<label asp-for="Compatibility"></label><input asp-for="Compatibility" class="form-control" />
-<label asp-for="RequiredPlugins"></label><input asp-for="RequiredPlugins" class="form-control" />
-<label asp-for="CoverPath"></label><select asp-for="CoverPath" class="form-select"><option value="/images/product-cover.svg">Presets cover</option><option value="/images/transitions.svg">Transitions cover</option></select>
-<button class="btn btn-primary" type="submit">Save</button> <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
-</form>
+<label asp-for="DefaultLicensePlanId">License plan</label><select asp-for="DefaultLicensePlanId" class="form-select">@foreach(var plan in Model.Plans){<option value="@plan.Id">@UiLabels.Plan(plan.Name) · @plan.DownloadLimit transfer starts</option>}</select></fieldset>
+<fieldset><legend>Prices</legend><p class="help-label">Enter each currency separately. Blank means unavailable; 0 means free. No currency conversion.</p><div class="row g-3">
+<div class="col-md-4"><label asp-for="Price">EUR price (optional)</label><input asp-for="Price" type="text" inputmode="decimal" class="form-control" /><span asp-validation-for="Price" class="text-danger"></span></div>
+@for(int i=0;i<Model.Prices.Count;i++){<div class="col-md-4"><input type="hidden" asp-for="Prices[i].Currency" /><label asp-for="Prices[i].Amount">@Model.Prices[i].Currency price (optional)</label><input asp-for="Prices[i].Amount" type="text" inputmode="decimal" class="form-control" /><span asp-validation-for="Prices[i].Amount" class="text-danger"></span></div>}
+</div></fieldset>
+<details class="technical-details"><summary>Compatibility &amp; appearance</summary><label asp-for="Compatibility"></label><input asp-for="Compatibility" class="form-control" /><label asp-for="RequiredPlugins"></label><input asp-for="RequiredPlugins" class="form-control" /><label asp-for="CoverPath"></label><select asp-for="CoverPath" class="form-select"><option value="/images/product-cover.svg">Presets cover</option><option value="/images/transitions.svg">Transitions cover</option></select></details>
+<div class="action-row mt-3"><button class="btn btn-primary" type="submit">Save product</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div></form>

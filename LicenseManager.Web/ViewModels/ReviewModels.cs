@@ -15,6 +15,7 @@ public class ReviewModerationForm
 {
     [Required, StringLength(500)] public string Reason { get; set; } = "";
 }
-public record ReviewList(List<Review> Items, ReviewQuery Query, bool HasNext);
+public record ReviewList(List<Review> Items, ReviewQuery Query, bool HasNext)
+{public HashSet<int> UnreadIds {get;init;}=new();}
 public record ProductReviews(List<Review> Items, Review? Own, bool CanReview, int Count, double Average, SearchQuery Query, bool HasNext);
 public record ProductDetailsViewModel(Product Product, ProductReviews Reviews);

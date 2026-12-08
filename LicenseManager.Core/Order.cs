@@ -13,6 +13,7 @@ public class Order
     public OrderPaymentStatus PaymentStatus { get; private set; }
     public OrderOrigin Origin { get; private set; }
     public string? CheckoutKey { get; set; }
+    public string Currency { get; set; } = "EUR";
     public decimal Discount { get; set; }
     public string? CouponCode { get; set; }
     public string? CouponSnapshot { get; set; }

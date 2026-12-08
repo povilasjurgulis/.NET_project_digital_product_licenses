@@ -1,31 +1,50 @@
+using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 
 namespace LicenseManager.Web.Services;
 
 public record PriceLine(Product Product, decimal Price, int? CartItemId);
-public record PriceQuote(List<PriceLine> Lines, decimal Discount = 0, string? CouponCode = null, string? CouponSnapshot = null)
+public record PriceQuote(List<PriceLine> Lines, decimal Discount = 0, string? CouponCode = null, string? CouponSnapshot = null,
+    string Currency = "EUR", string? CouponError = null)
 {
     public decimal Subtotal => Lines.Sum(x => x.Price);
-    public decimal Total => Subtotal - Discount;
+    public decimal Total => Math.Max(0, Subtotal - Discount);
+    public string Fingerprint => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
+        Currency, Discount, CouponCode, CouponSnapshot, Lines = Lines.Select(x=>new {x.Product.Id,x.Price,x.CartItemId,x.Product.Name,
+            x.Product.CategoryId,PlanName=x.Product.DefaultLicensePlan.Name,x.Product.DefaultLicensePlan.DownloadLimit,x.Product.DefaultLicensePlan.ValidityDays})
+    })));
 }
 
-public class PricingService(AppDbContext db, TimeProvider? clock = null)
+public class PricingService(AppDbContext db, TimeProvider? clock = null, CurrencyCatalog? currencies = null)
 {
-    public async Task<PriceQuote> QuoteAsync(string client, int? productId = null)
+    private CurrencyCatalog Currencies => currencies ?? CurrencyCatalog.Default;
+    public async Task<PriceQuote> QuoteAsync(string client, int? productId = null, string? currency = null, string? couponOverride = null, bool allowInvalidCoupon = false)
     {
-        var products = db.Products.AsNoTracking().Include(x => x.Category).Include(x => x.DefaultLicensePlan);
-        var lines = productId.HasValue
-            ? (await products.Where(x => x.Id == productId).ToListAsync()).Select(x => new PriceLine(x, Money.Euros(Money.Cents(x.Price)), null)).ToList()
-            : await db.CartItems.AsNoTracking().Where(x => x.ClientId == client).OrderBy(x => x.Id).Take(101)
-                .Include(x => x.Product.Category).Include(x => x.Product.DefaultLicensePlan)
-                .Select(x => new PriceLine(x.Product, x.Product.Price, x.Id)).ToListAsync();
-        if (lines.Count is 0 or >100) throw new BusinessException("Choose 1–100 products before checkout.");
-        if (lines.Any(x => x.Product.IsArchived || x.Product.Category.IsArchived || x.Product.DefaultLicensePlan.IsArchived))
+        currency = Currencies.Validate(currency ?? await db.CartStates.Where(x=>x.ClientId==client).Select(x=>x.Currency).SingleOrDefaultAsync() ?? "EUR");
+        var products = db.Products.AsNoTracking().Include(x=>x.CurrencyPrices).Include(x => x.Category).Include(x => x.DefaultLicensePlan);
+        var source = productId.HasValue
+            ? (await products.Where(x => x.Id == productId).ToListAsync()).Select(x => (Product:x, Id:(int?)null)).ToList()
+            : (await db.CartItems.AsNoTracking().Where(x => x.ClientId == client).OrderBy(x => x.Id).Take(101)
+                .Include(x=>x.Product.CurrencyPrices).Include(x => x.Product.Category).Include(x => x.Product.DefaultLicensePlan).ToListAsync())
+                .Select(x=>(x.Product,Id:(int?)x.Id)).ToList();
+        if (source.Count is 0 or >100) throw new BusinessException("Choose 1–100 products before checkout.");
+        if (source.Any(x => x.Product.IsArchived || x.Product.Category.IsArchived || x.Product.DefaultLicensePlan.IsArchived))
             throw new BusinessException("A product is no longer available. Remove it from your cart.");
-        string? code = productId.HasValue ? null : await db.CartStates.Where(x => x.ClientId == client).Select(x => x.CouponCode).SingleOrDefaultAsync();
-        if (code is null) return new(lines);
-        var offer = await new CouponService(db, clock ?? TimeProvider.System).EvaluateAsync(client, code,
-            lines.Select(x => new CouponLine(x.Product.Id, x.Product.CategoryId, x.Price)));
-        return new(lines, offer.Discount, code, offer.Snapshot);
+        var lines = new List<PriceLine>();
+        foreach(var entry in source)
+        {
+            decimal price = Currencies.Price(entry.Product,currency) ?? throw new BusinessException($"{entry.Product.Name} has no {currency} price. Choose another currency or remove it from your cart.");
+            lines.Add(new(entry.Product,price,entry.Id));
+        }
+        string? code = couponOverride ?? (productId.HasValue ? null : await db.CartStates.Where(x => x.ClientId == client).Select(x => x.CouponCode).SingleOrDefaultAsync());
+        if (code is null) return new(lines,Currency:currency);
+        try
+        {
+            var offer = await new CouponService(db, clock ?? TimeProvider.System,Currencies).EvaluateAsync(client, code,
+                lines.Select(x => new CouponLine(x.Product.Id, x.Product.CategoryId, x.Price)),currency);
+            return new(lines, offer.Discount, code, offer.Snapshot,currency);
+        }
+        catch(BusinessException ex) when(allowInvalidCoupon) { return new(lines,CouponCode:code,Currency:currency,CouponError:ex.Message); }
     }
 }

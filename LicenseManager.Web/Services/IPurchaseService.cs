@@ -4,7 +4,7 @@ namespace LicenseManager.Web.Services;
 // Ši sąsaja nurodo, kokias funkcijas turi turėti LicenseManager sistemos pirkimų valdymo paslauga:
 public interface IPurchaseService
 {
-    Task<int?> CreateCheckoutAsync(string clientId, string key, int? productId = null);
+    Task<int?> CreateCheckoutAsync(string clientId, string key, int? productId = null, string? currency = null, string? expectedFingerprint = null);
     Task<CheckoutViewModel?> GetCheckoutAsync(int productId); // Gauna pasirinkto produkto informaciją pirkimo puslapiui
 
     Task<int?> CreateOrderAsync(string clientId, int productId); // Sukuria užsakymą konkrečiam naudotojui

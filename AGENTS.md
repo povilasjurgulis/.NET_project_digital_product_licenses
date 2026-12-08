@@ -16,6 +16,12 @@ Blokas A ir UI atnaujinimas užbaigti bei naudotojo patikrinti. Pagal 2026-12-08
 - Verslo taisyklės paslaugose / Core; ploni valdikliai. Nenaudok generic repository virš EF Core vien dėl architektūros. MVC ir API turi naudoti tas pačias verslo taisykles.
 - Visa naudotojui matoma UI anglų kalba: klientas, Admin, Identity, validacija ir paslaugų pranešimai. Naudok nuoseklų en-GB datų / skaičių formatą, laikus žymėk UTC. Neversti ir neperrašyti saugomo naudotojų turinio. Dokumentaciją ir galutinę ataskaitą palik lietuvių kalba. Klasės ir metodai anglų kalba. Išlaikyk Bootstrap / Razor bei tamsų violetinį CreatorVault dizainą. UI trumpai žymėk „Simulated payment — no real charges“.
 
+Naujausias 2026-12-08 UX ir EUR / USD / GBP kainodaros papildymas prieš C įgyvendintas ir patikrintas; dabartinė būsena STATUS / AUTONOMOUS_PROGRESS. C nepradėti be atskiro pavedimo.
+
+## Valiutos ir UX po B
+
+- Valiutos turi atskiras administratoriaus kainas: CurrencyCatalog / PricingService, EUR / USD / GBP (precision 2), jokio automatinio FX. Product.Price tik EUR; trūkstama kaina skiriasi nuo 0. Išlaikyk vieną cart / order valiutą, Order.Currency ir istorines pinigų / plano kopijas. API / ataskaitose visada pateik valiutą, skirtingų valiutų nesumuok. C nepradėk be atskiro pavedimo.
+- Admin unread yra asmeninis versijuotas skaitymo žymeklis, ne darbo būsena. GET nežymi matytu; tik individualaus matomo detail CSRF POST. Support skaičiuoja pokalbius, Reviews tik unseen Pending / nepašalintus. Reset audit reason yra privatus; klientui tik DecisionMessage, vienkartinis atominis reset ir produkto outcome pranešimas. Išlaikyk apsaugotą checkout review, idempotency ir tiesioginį Library atsisiuntimą. Detalės D022–D024.
 ## Saugumas ir duomenys
 
 - Serveris nustato naudotoją, kainas ir teises. Kiekvienam privačiam objektui tikrink savininką; Admin veiksmams tikrink rolę. POST formoms CSRF apsauga; GET nenaudok administravimo pakeitimams.

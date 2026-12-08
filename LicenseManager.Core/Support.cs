@@ -14,6 +14,8 @@ public class SupportTicket
     public DateTime UpdatedAtUtc { get; set; }
     public ResetDecision Decision { get; set; }
     public string? DecisionReason { get; set; }
+    public string? DecisionMessage { get; set; }
+    public long CustomerActivityVersion { get; set; }
     public string? DecidedBy { get; set; }
     public DateTime? DecidedAtUtc { get; set; }
     public string Revision { get; set; } = Guid.NewGuid().ToString("N");

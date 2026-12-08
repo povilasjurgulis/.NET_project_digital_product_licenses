@@ -1,18 +1,33 @@
 @model SupportConversation
-@{ ViewData["Title"]="Support request"; if(Model.IsAdmin) Layout="/Views/Shared/_AdminLayout.cshtml"; var t=Model.Ticket; }
-<a asp-action="Index" class="back-link">Back to Support</a><div class="page-heading"><h1>@t.Subject</h1><span class="status-badge">@SupportLabels.Status(t.Status)</span></div>
-<p class="help-label">Request #@t.Id · @SupportLabels.Kind(t.Kind) · @t.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</p>
-@if(t.LicenseId.HasValue) { <p><a asp-area="@(Model.IsAdmin?"Admin":"")" asp-controller="Licenses" asp-action="Details" asp-route-id="@t.LicenseId">License details #@t.LicenseId</a></p> }
-@if(t.Kind==SupportKind.DownloadReset) { <p>Reset decision: <strong>@t.Decision</strong></p>@if(t.DecisionReason is not null) { <p>@t.DecisionReason</p> } }
-<section aria-label="Conversation">@foreach(var message in Model.Messages) { <article class="surface mb-3"><p class="help-label">@(message.IsAdmin?"Support team":"Customer") · @message.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</p><p class="message-text">@message.Text</p></article> }</section>
-@if(Model.Query.Page>1 || Model.HasNext) { <nav class="pagination-bar" aria-label="Message pages">@if(Model.Query.Page>1) { <a asp-route-id="@t.Id" asp-route-page="@(Model.Query.Page-1)">Newer messages</a> }<span>Page @Model.Query.Page</span>@if(Model.HasNext) { <a asp-route-id="@t.Id" asp-route-page="@(Model.Query.Page+1)">Older messages</a> }</nav> }
-@if(t.Status!=SupportStatus.Closed)
-{
+@{ ViewData["Title"]="Support request"; if(Model.IsAdmin) Layout="/Views/Shared/_AdminLayout.cshtml"; var t=Model.Ticket; var c=Model.Context; }
+<a asp-action="Index" class="back-link">Back to Support</a><h1>@(t.Kind==SupportKind.DownloadReset?"Download reset":"Support request")</h1>
+<section class="surface decision-summary" data-item-detail>
+<div class="page-heading"><h2>@(t.Kind==SupportKind.DownloadReset?c.Product:t.Subject)</h2><span class="status-badge">Conversation: @SupportLabels.Status(t.Status)</span></div>
+@if(Model.IsAdmin){<p><strong>Customer:</strong> @c.CustomerEmail</p>}
+@if(c.LicenseId.HasValue){<p>License #@c.LicenseId · <strong>@c.Used / @c.Limit</strong> transfer starts <a asp-area="@(Model.IsAdmin?"Admin":"")" asp-controller="Licenses" asp-action="Details" asp-route-id="@c.LicenseId">License details</a></p>}
+@if(t.Kind==SupportKind.DownloadReset){
+<p>Reset decision: <strong class="decision-@t.Decision">@UiLabels.Reset(t.Decision)</strong></p>
+@if(t.Decision==ResetDecision.Pending){<p class="help-label">Awaiting an administrator's decision.</p>}
+else{<p class="message-text">@(t.DecisionMessage ?? (t.Decision==ResetDecision.Approved?"Your download counter was reset.":"This request was declined. Contact support if you need more information."))</p>}
+@if(t.Decision==ResetDecision.Approved && !Model.IsAdmin){<a asp-controller="Licenses" asp-action="Index" class="btn btn-primary">Go to My Library</a>}
+@if(Model.IsAdmin){<div class="request-reason"><strong>Customer's reason</strong><p class="message-text">@c.RequestReason</p></div>}
+}
+@if(Model.IsAdmin){<partial name="_SeenAcknowledgement" model='new SeenAcknowledgement("Support",t.Id,t.CustomerActivityVersion)' />}
+</section>
+@if(Model.IsAdmin && t.Kind==SupportKind.DownloadReset && t.Decision==ResetDecision.Pending){
+<div class="reset-actions mt-3"><section class="surface"><h2>Approve reset</h2><p class="help-label">Resets this license's counter to 0 once. Keeps its key, expiry, status and history.</p>
+<form asp-action="Approve" asp-route-id="@t.Id" method="post" data-confirm="Reset this license's download counter to 0 and approve this request once?">
+<label for="approveReason">Internal audit reason (required)</label><input id="approveReason" name="Reason" required maxlength="500" class="form-control" />
+<label for="approveMessage">Message to customer (optional)</label><textarea id="approveMessage" name="CustomerMessage" maxlength="1000" rows="2" class="form-control" placeholder="Your download counter has been reset."></textarea><button class="btn btn-primary">Approve reset</button></form></section>
+<section class="surface"><h2>Decline request</h2><form asp-action="Reject" asp-route-id="@t.Id" method="post">
+<label for="declineMessage">Explanation to customer (required)</label><textarea id="declineMessage" name="CustomerMessage" required maxlength="1000" rows="2" class="form-control"></textarea>
+<label for="rejectReason">Internal audit reason (required)</label><input id="rejectReason" name="Reason" required maxlength="500" class="form-control" /><button class="btn btn-outline-danger">Decline reset</button></form></section></div>
+}
+@if(Model.IsAdmin && t.DecisionReason is not null){<details class="technical-details"><summary>Internal decision audit reason</summary><p>@t.DecisionReason</p></details>}
+<h2 class="mt-4">Conversation</h2><section aria-label="Conversation">@foreach(var message in Model.Messages){<article class="surface mb-3"><p class="help-label">@(message.IsAdmin?"Support team":"Customer") · @message.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</p><p class="message-text">@message.Text</p></article>}</section>
+@if(Model.Query.Page>1||Model.HasNext){<nav class="pagination-bar" aria-label="Message pages">@if(Model.Query.Page>1){<a asp-route-id="@t.Id" asp-route-page="@(Model.Query.Page-1)">Newer messages</a>}<span>Page @Model.Query.Page</span>@if(Model.HasNext){<a asp-route-id="@t.Id" asp-route-page="@(Model.Query.Page+1)">Older messages</a>}</nav>}
+@if(t.Status!=SupportStatus.Closed){
 <form asp-action="Reply" asp-route-id="@t.Id" method="post" class="surface"><label for="reply">Reply</label><textarea id="reply" name="Text" required maxlength="2000" rows="3" class="form-control"></textarea><button class="btn btn-primary">Send reply</button></form>
-@if(Model.IsAdmin) {
-<form asp-action="Status" asp-route-id="@t.Id" method="post" class="surface mt-3"><label for="status">Status</label><select id="status" name="Status" class="form-select">@foreach(var s in Enum.GetValues<SupportStatus>()) { <option value="@s" selected="@(t.Status==s)">@SupportLabels.Status(s)</option> }</select><label for="statusReason">Reason</label><input id="statusReason" name="Reason" required maxlength="500" class="form-control" /><button class="btn btn-outline-primary">Update status</button></form>
-@if(t.Kind==SupportKind.DownloadReset && t.Decision==ResetDecision.Pending) {
-<section class="surface mt-3"><h2>Download reset</h2><form asp-action="Approve" asp-route-id="@t.Id" method="post" data-confirm="Approve this request and reset its download counter once?"><label for="approveReason">Reason</label><input id="approveReason" name="Reason" required maxlength="500" class="form-control" /><button class="btn btn-primary">Approve reset</button></form>
-<form asp-action="Reject" asp-route-id="@t.Id" method="post"><label for="rejectReason">Rejection reason</label><input id="rejectReason" name="Reason" required maxlength="500" class="form-control" /><button class="btn btn-outline-danger">Reject reset</button></form></section> }
-} else { <form asp-action="Close" asp-route-id="@t.Id" method="post" class="mt-3" data-confirm="Close this conversation?"><button class="btn btn-outline-secondary">Close request</button></form> }
+@if(Model.IsAdmin){<details class="technical-details"><summary>Conversation status</summary><form asp-action="Status" asp-route-id="@t.Id" method="post"><label for="status">Status</label><select id="status" name="Status" class="form-select">@foreach(var s in Enum.GetValues<SupportStatus>()){<option value="@s" selected="@(t.Status==s)">@SupportLabels.Status(s)</option>}</select><label for="statusReason">Internal audit reason</label><input id="statusReason" name="Reason" required maxlength="500" class="form-control" /><button class="btn btn-outline-primary">Update status</button></form></details>}
+else{<form asp-action="Close" asp-route-id="@t.Id" method="post" class="mt-3" data-confirm="Close this conversation?"><button class="btn btn-outline-secondary">Close request</button></form>}
 }

@@ -19,7 +19,7 @@ public class NotificationTests
         await service.ChangeAsync("client-b",request.Ticket,"Approve",new(){Reason="Approved"});
         Assert.Equal(1,await db.Notifications.CountAsync(x=>x.EventKey.StartsWith("support-reply:")));
         Assert.Equal(1,await db.Notifications.CountAsync(x=>x.EventKey.StartsWith("support-decision:")));
-        Assert.Equal(1,await db.Notifications.CountAsync(x=>x.Title=="Download counter reset"));
+        Assert.Equal(0,await db.Notifications.CountAsync(x=>x.Title=="Download counter reset")); // One decision notification, no duplicate generic reset.
         Assert.All(await db.Notifications.ToListAsync(),x=>Assert.Equal("client-a",x.ClientId));
     }
     [Fact]

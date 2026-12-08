@@ -1,0 +1,4 @@
+@model LicenseManager.Web.Services.PriceQuote
+<dl class="price-summary"><div><dt>Subtotal</dt><dd>@Model.Subtotal.ToString("N2") @Model.Currency</dd></div>
+@if(Model.CouponCode is not null){<div><dt>Coupon @Model.CouponCode</dt><dd>−@Model.Discount.ToString("N2") @Model.Currency</dd></div>}
+<div class="summary-total"><dt>Total</dt><dd>@Model.Total.ToString("N2") @Model.Currency</dd></div></dl>

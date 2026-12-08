@@ -144,6 +144,9 @@ public class PurchaseWebTests
         var token = Regex.Match(input, "value=\"([^\"]+)\"").Groups[1].Value;
         Assert.False(string.IsNullOrEmpty(token));
         values.Add(KeyValuePair.Create("__RequestVerificationToken", WebUtility.HtmlDecode(token)));
+        var reviewInput=Regex.Match(html,"<input[^>]*name=\"reviewToken\"[^>]*>").Value;
+        var reviewToken=Regex.Match(reviewInput,"value=\"([^\"]+)\"").Groups[1].Value;
+        if(!values.Any(x=>x.Key=="reviewToken") && !string.IsNullOrEmpty(reviewToken))values.Add(KeyValuePair.Create("reviewToken",WebUtility.HtmlDecode(reviewToken)));
         return client.PostAsync(url, new FormUrlEncodedContent(values));
     }
 
