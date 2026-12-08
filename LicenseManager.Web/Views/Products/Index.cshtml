@@ -2,7 +2,7 @@
 @inject LicenseManager.Web.Services.CurrencySelection Selection
 @inject LicenseManager.Web.Services.CurrencyCatalog Currencies
 @{ ViewData["Title"] = "Store"; string currency=await Selection.CurrentAsync(); }
-<h1>Store</h1>
+<div class="page-heading"><h1>Store</h1><a href="/bundles">Browse bundles</a></div>
 
 <partial name="_CatalogFilters" model="Model" />
 @if(Model.Items.Count==0) { <p class="empty-state">No products match your filters.</p> }

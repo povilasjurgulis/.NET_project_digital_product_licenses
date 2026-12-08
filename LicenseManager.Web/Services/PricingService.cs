@@ -4,14 +4,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LicenseManager.Web.Services;
 
-public record PriceLine(Product Product, decimal Price, int? CartItemId);
+public record PriceLine(Product Product, decimal Price, int? CartItemId, BundleLineSnapshot? Bundle=null);
 public record PriceQuote(List<PriceLine> Lines, decimal Discount = 0, string? CouponCode = null, string? CouponSnapshot = null,
     string Currency = "EUR", string? CouponError = null)
 {
     public decimal Subtotal => Lines.Sum(x => x.Price);
     public decimal Total => Math.Max(0, Subtotal - Discount);
     public string Fingerprint => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
-        Currency, Discount, CouponCode, CouponSnapshot, Lines = Lines.Select(x=>new {x.Product.Id,x.Price,x.CartItemId,x.Product.Name,
+        Currency, Discount, CouponCode, CouponSnapshot, Lines = Lines.Select(x=>new {x.Product.Id,x.Price,x.CartItemId,x.Bundle,x.Product.Name,
             x.Product.CategoryId,PlanName=x.Product.DefaultLicensePlan.Name,x.Product.DefaultLicensePlan.DownloadLimit,x.Product.DefaultLicensePlan.ValidityDays})
     })));
 }
@@ -28,7 +28,8 @@ public class PricingService(AppDbContext db, TimeProvider? clock = null, Currenc
             : (await db.CartItems.AsNoTracking().Where(x => x.ClientId == client).OrderBy(x => x.Id).Take(101)
                 .Include(x=>x.Product.CurrencyPrices).Include(x => x.Product.Category).Include(x => x.Product.DefaultLicensePlan).ToListAsync())
                 .Select(x=>(x.Product,Id:(int?)x.Id)).ToList();
-        if (source.Count is 0 or >100) throw new BusinessException("Choose 1–100 products before checkout.");
+        var bundles=productId.HasValue?new List<BundleCartItem>():await BundleService.CartAsync(db,client);
+        if (source.Count+bundles.Count is 0 or >100) throw new BusinessException("Choose 1–100 products before checkout.");
         if (source.Any(x => x.Product.IsArchived || x.Product.Category.IsArchived || x.Product.DefaultLicensePlan.IsArchived))
             throw new BusinessException("A product is no longer available. Remove it from your cart.");
         var lines = new List<PriceLine>();
@@ -37,6 +38,9 @@ public class PricingService(AppDbContext db, TimeProvider? clock = null, Currenc
             decimal price = Currencies.Price(entry.Product,currency) ?? throw new BusinessException($"{entry.Product.Name} has no {currency} price. Choose another currency or remove it from your cart.");
             lines.Add(new(entry.Product,price,entry.Id));
         }
+        foreach(var bundle in bundles)lines.AddRange(BundleService.Expand(bundle,currency));
+        if(lines.Count>100)throw new BusinessException("Your cart holds up to 100 included products.");
+        if(lines.Select(x=>x.Product.Id).Distinct().Count()!=lines.Count)throw new BusinessException("Your cart contains overlapping products. Remove an overlapping bundle or product before checkout.");
         string? code = couponOverride ?? (productId.HasValue ? null : await db.CartStates.Where(x => x.ClientId == client).Select(x => x.CouponCode).SingleOrDefaultAsync());
         if (code is null) return new(lines,Currency:currency);
         try

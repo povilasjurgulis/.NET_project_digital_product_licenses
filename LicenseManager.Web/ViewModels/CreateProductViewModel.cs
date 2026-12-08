@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 public class CreateProductViewModel
 {
     [Required, StringLength(100), Display(Name="Name")] public string Name { get; set; } = "";
-    [Range(typeof(decimal), "0", "1000000000"), Display(Name="Price (EUR, optional)")] public decimal? Price { get; set; }
+    [Range(typeof(decimal), "0", "1000000000", ParseLimitsInInvariantCulture=true), Display(Name="Price (EUR, optional)")] public decimal? Price { get; set; }
     public List<CurrencyPriceInput> Prices { get; set; } = new();
     [StringLength(4000), Display(Name="Description")] public string? Description { get; set; }
     [Range(1,int.MaxValue), Display(Name="Category")] public int CategoryId { get; set; } = 1;
@@ -20,5 +20,5 @@ public class CreateProductViewModel
 public class CurrencyPriceInput
 {
     [Required, RegularExpression("^[A-Z]{3}$")] public string Currency { get; set; } = "";
-    [Range(typeof(decimal),"0","1000000000")] public decimal? Amount { get; set; }
+    [Range(typeof(decimal), "0", "1000000000", ParseLimitsInInvariantCulture=true)] public decimal? Amount { get; set; }
 }

@@ -1,0 +1,8 @@
+@model LicenseManager.Web.Services.BundlePage
+@inject LicenseManager.Web.Services.CurrencySelection Selection
+@{ViewData["Title"]="Bundles";string currency=await Selection.CurrentAsync();}
+<div class="page-heading"><h1>Bundles</h1><a href="/Products">Individual products</a></div>
+<form method="get" class="filter-bar"><label for="bundleSearch" class="visually-hidden">Search bundles</label><input id="bundleSearch" name="Q" value="@Model.Query.Q" maxlength="100" placeholder="Search bundles" class="form-control" /><button class="btn btn-outline-primary">Search</button></form>
+@if(!Model.Items.Any()){<p>No bundles available.</p>}
+<div class="product-grid">@foreach(var b in Model.Items){var price=b.Prices.SingleOrDefault(x=>x.Currency==currency);<article class="card product-card"><h2><a href="/bundles/@b.Id">@b.Name</a></h2><p>@b.Components.Count products</p><p>@(price is null?$"Unavailable in {currency}":$"{Money.Euros(price.AmountMinor):N2} {currency}")</p><a class="btn btn-outline-primary" href="/bundles/@b.Id">View bundle</a></article>}</div>
+@if(Model.Query.Page>1){<a href="?page=@(Model.Query.Page-1)&Q=@Uri.EscapeDataString(Model.Query.Q??"")">Previous</a>}@if(Model.HasNext){<a href="?page=@(Model.Query.Page+1)&Q=@Uri.EscapeDataString(Model.Query.Q??"")">Next</a>}

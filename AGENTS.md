@@ -6,7 +6,9 @@ Tai esamas pradedančiojo .NET projektas, plečiamas į skaitmeninių produktų 
 
 Aktyvų etapą nustato naudotojo užduotis. Promptas 0 yra tik pradinė patikra ir dokumentacija: jame nepradėk pirkimo registravimo ar kitų funkcijų įgyvendinimo. Promptą 1 pradėk tik gavęs atskirą užduotį. Neužregistruota pirkimo paslauga nėra veikiantis pirkimo scenarijus.
 
-Blokas A ir UI atnaujinimas užbaigti bei naudotojo patikrinti. Pagal 2026-12-08 pavedimą visas B blokas (seno plano promptai 8–13) įgyvendintas ir patikrintas kaip nuoseklūs vienos užduoties etapai. C bloko nepradėk be atskiros užduoties. Išlaikyk anglišką glaustą UI, tiesioginį My Library atsisiuntimą ir upload → draft → publish eigą; juodraščių automatiškai nepublikuok. Dabartinės patikros / rankinė peržiūra ir ribos STATUS bei AUTONOMOUS_PROGRESS.
+Blokas A ir UI atnaujinimas užbaigti bei naudotojo patikrinti. Pagal 2026-12-08 pavedimą visas B blokas (seno plano promptai 8–13) įgyvendintas ir patikrintas kaip nuoseklūs vienos užduoties etapai. Naujausias pavedimas autorizuoja visą C bloką (14–17) po nedidelės currency UI pataisos. Išlaikyk anglišką glaustą UI, tiesioginį My Library atsisiuntimą ir upload → draft → publish eigą; juodraščių automatiškai nepublikuok. Dabartinės patikros / rankinė peržiūra ir ribos STATUS bei AUTONOMOUS_PROGRESS.
+
+C funkcinė apimtis pagal naujausią pavedimą įgyvendinta: API keys / integracijų API, per-currency reports / CSV, Development demo, sąlyginiai bundles ir matavimo tools. Patikrinta 135/135 + tikslinė 3/3 po teksto pataisos, native Edge; tikras konservatyvus LOC 4053 (5001 nepasiekta). C migravimo backup procedūros incidentas ir po-migravimo kopija aiškiai STATUS / FINAL_REPORT. Išlaikyti English UI, savininką, CSRF, key scopes, currency snapshots, bundle overlap / centus, tiesioginį Library ZIP; nepradėti naujos apimties be pavedimo.
 
 ## Architektūra ir apimtis
 
@@ -16,11 +18,11 @@ Blokas A ir UI atnaujinimas užbaigti bei naudotojo patikrinti. Pagal 2026-12-08
 - Verslo taisyklės paslaugose / Core; ploni valdikliai. Nenaudok generic repository virš EF Core vien dėl architektūros. MVC ir API turi naudoti tas pačias verslo taisykles.
 - Visa naudotojui matoma UI anglų kalba: klientas, Admin, Identity, validacija ir paslaugų pranešimai. Naudok nuoseklų en-GB datų / skaičių formatą, laikus žymėk UTC. Neversti ir neperrašyti saugomo naudotojų turinio. Dokumentaciją ir galutinę ataskaitą palik lietuvių kalba. Klasės ir metodai anglų kalba. Išlaikyk Bootstrap / Razor bei tamsų violetinį CreatorVault dizainą. UI trumpai žymėk „Simulated payment — no real charges“.
 
-Naujausias 2026-12-08 UX ir EUR / USD / GBP kainodaros papildymas prieš C įgyvendintas ir patikrintas; dabartinė būsena STATUS / AUTONOMOUS_PROGRESS. C nepradėti be atskiro pavedimo.
+Naujausias 2026-12-08 UX ir EUR / USD / GBP kainodaros papildymas prieš C įgyvendintas ir patikrintas; dabartinė būsena STATUS / AUTONOMOUS_PROGRESS. Aktyvus C blokas pagal naujausią pavedimą.
 
 ## Valiutos ir UX po B
 
-- Valiutos turi atskiras administratoriaus kainas: CurrencyCatalog / PricingService, EUR / USD / GBP (precision 2), jokio automatinio FX. Product.Price tik EUR; trūkstama kaina skiriasi nuo 0. Išlaikyk vieną cart / order valiutą, Order.Currency ir istorines pinigų / plano kopijas. API / ataskaitose visada pateik valiutą, skirtingų valiutų nesumuok. C nepradėk be atskiro pavedimo.
+- Valiutos turi atskiras administratoriaus kainas: CurrencyCatalog / PricingService, EUR / USD / GBP (precision 2), jokio automatinio FX. Product.Price tik EUR; trūkstama kaina skiriasi nuo 0. Išlaikyk vieną cart / order valiutą, Order.Currency ir istorines pinigų / plano kopijas. API / ataskaitose visada pateik valiutą, skirtingų valiutų nesumuok. C API ir ataskaitos privalo išlaikyti šias valiutų taisykles.
 - Admin unread yra asmeninis versijuotas skaitymo žymeklis, ne darbo būsena. GET nežymi matytu; tik individualaus matomo detail CSRF POST. Support skaičiuoja pokalbius, Reviews tik unseen Pending / nepašalintus. Reset audit reason yra privatus; klientui tik DecisionMessage, vienkartinis atominis reset ir produkto outcome pranešimas. Išlaikyk apsaugotą checkout review, idempotency ir tiesioginį Library atsisiuntimą. Detalės D022–D024.
 ## Saugumas ir duomenys
 

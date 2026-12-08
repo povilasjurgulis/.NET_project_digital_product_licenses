@@ -16,10 +16,10 @@ public class CartController(CartService cart, PricingService pricing, IPurchaseS
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
-        var state=await cart.StateAsync(Client);var items=await cart.ListAsync(Client);
+        var state=await cart.StateAsync(Client);var items=await cart.ListAsync(Client);var bundles=await BundleService.CartAsync(HttpContext.RequestServices.GetRequiredService<AppDbContext>(),Client);
         PriceQuote? quote=null;string? error=null;
-        if(items.Count>0)try{quote=await pricing.QuoteAsync(Client,allowInvalidCoupon:true);}catch(BusinessException ex){error=ex.Message;}
-        return View(new CartPage(items,quote,quote?.Currency??(items.Count==0?await selection.CurrentAsync():state.Currency),quote is not null?quote.CouponCode:state.CouponCode,error));
+        if(items.Count+bundles.Count>0)try{quote=await pricing.QuoteAsync(Client,allowInvalidCoupon:true);}catch(BusinessException ex){error=ex.Message;}
+        return View(new CartPage(items,quote,quote?.Currency??(items.Count+bundles.Count==0?await selection.CurrentAsync():state.Currency),quote is not null?quote.CouponCode:state.CouponCode,error){Bundles=bundles});
     }
     [HttpPost("items")]
     public async Task<IActionResult> Add([Range(1, int.MaxValue)] int productId,string? returnUrl)

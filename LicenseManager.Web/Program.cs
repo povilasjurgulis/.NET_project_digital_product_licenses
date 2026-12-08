@@ -1,3 +1,7 @@
+using System.Security.Claims;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using LicenseManager.Web.Services;
@@ -8,7 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 
 // Sukuriame kelią iki duomenų bazės failo (SQLite duomenų bazės failas licensemanager.db).
-string databasePath = Path.Combine(
+string databasePath = builder.Configuration["Database:Path"] ?? Path.Combine(
     builder.Environment.ContentRootPath,
     "licenseManager.db"
 );
@@ -62,6 +66,26 @@ long uploadLimit = Math.Clamp(builder.Configuration.GetValue<long?>("FileStorage
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options => options.MultipartBodyLengthLimit = uploadLimit + 1024 * 1024);
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = uploadLimit + 1024 * 1024);
 
+builder.Services.AddScoped<ApiKeyService>();
+builder.Services.AddScoped<IntegrationService>();
+builder.Services.AddScoped<ReportService>();
+builder.Services.AddScoped<DemoSeedService>();
+builder.Services.AddScoped<BundleService>();
+builder.Services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, ApiKeyAuthentication>(ApiKeyAuthentication.SchemeName, _ => {});
+builder.Services.AddAuthorization(options => {
+    foreach(var scope in ApiKeyService.AllowedScopes)
+        options.AddPolicy(scope, policy => policy.AddAuthenticationSchemes(ApiKeyAuthentication.SchemeName).RequireAuthenticatedUser().RequireClaim("scope",scope));
+});
+builder.Services.AddRateLimiter(options => {
+    options.AddPolicy("Integration", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.HasClaim(x=>x.Type=="api_key_id") ? "owner:"+context.User.FindFirstValue(ClaimTypes.NameIdentifier) : "ip:"+context.Connection.RemoteIpAddress,
+        _ => new FixedWindowRateLimiterOptions {PermitLimit=60, Window=TimeSpan.FromMinutes(1), QueueLimit=0,AutoReplenishment=true}));
+    options.OnRejected=async (context,ct)=> {
+        context.HttpContext.Response.StatusCode=429;
+        context.HttpContext.Response.Headers.RetryAfter="60";
+        await context.HttpContext.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails {Status=429,Title="Too many requests. Try again shortly."},options:(System.Text.Json.JsonSerializerOptions?)null,contentType:"application/problem+json",cancellationToken:ct);
+    };
+});
 var app = builder.Build();
 
 app.UseRequestLocalization("en-GB"); // Consistent English UI and number formatting; stored UTC values are unchanged.
@@ -75,11 +99,16 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseStatusCodePages(async context => {
+    if(context.HttpContext.Request.Path.StartsWithSegments("/api"))
+        await context.HttpContext.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails {Status=context.HttpContext.Response.StatusCode,Title="The API resource is unavailable."}, options:(System.Text.Json.JsonSerializerOptions?)null,contentType:"application/problem+json");
+});
 app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseAuthentication(); // Nustato, kas yra prisijungęs
-app.UseAuthorization(); // Tikrina, kokius veiksmus gali atlikti
+app.UseAuthorization();
+app.UseRateLimiter(); // Policies have already authenticated the API key owner.
 
 app.MapStaticAssets();
 
@@ -115,6 +144,17 @@ if (args.Contains("--assign-admin")) // Patikrinamas paleidimo argumentas
     return;
 }
 
+if (args.Contains("--seed-demo"))
+{
+    if(!app.Environment.IsDevelopment())throw new InvalidOperationException("Demo seed is only available in Development.");
+    using var scope=app.Services.CreateScope();
+    // Deliberate CLI operation only: no automatic migrations or seeding on normal startup.
+    if((await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.GetPendingMigrationsAsync()).Any())
+        throw new InvalidOperationException("Apply migrations explicitly before seeding. Back up existing databases first.");
+    bool added=await scope.ServiceProvider.GetRequiredService<DemoSeedService>().RunAsync();
+    Console.WriteLine(added?"Demo data created. See docs/DEMO.md for fake account names.":"Demo data already exists; no changes made.");
+    return;
+}
 app.Run();
 
 public partial class Program { }

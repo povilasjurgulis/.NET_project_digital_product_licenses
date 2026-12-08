@@ -85,11 +85,12 @@ for (const input of document.querySelectorAll('[data-choice-search]')) {
                 const response = await fetch(input.dataset.choiceUrl + '?q=' + encodeURIComponent(input.value.slice(0, 100)), { signal: controller.signal, credentials: 'same-origin' });
                 if (!response.ok) return;
                 const options = await response.json(), select = document.getElementById(input.dataset.choiceSearch);
-                const selected = select.selectedOptions[0]?.cloneNode(true);
-                select.replaceChildren(new Option('Choose a product', ''));
-                if (selected?.value && !options.some(x => String(x.id) === selected.value)) select.append(selected);
+                const selected = Array.from(select.selectedOptions).filter(x=>x.value).map(x=>x.cloneNode(true));
+                select.replaceChildren();
+                if(!select.multiple)select.add(new Option('Choose a product', ''));
+                for(const item of selected)if(!options.some(x=>String(x.id)===item.value))select.append(item);
                 for (const item of options) select.add(new Option(item.name, String(item.id)));
-                if (selected?.value) select.value = selected.value;
+                for(const option of select.options)option.selected=selected.some(x=>x.value===option.value);
             } catch { /* Keep the current named choices if search is interrupted. */ }
         }, 200);
     });
@@ -98,4 +99,8 @@ for(const form of document.querySelectorAll('[data-plan-expiry]')) {
     const choice=form.querySelector('select[name="NoExpiry"]'),days=form.querySelector('[data-plan-days]'),input=days.querySelector('input');
     const update=()=>{days.hidden=choice.value==='true';input.disabled=days.hidden;input.required=!days.hidden;};
     choice.addEventListener('change',update);update();
+}
+// Selecting a currency commits it immediately; the returned server selection reflects validation.
+for (const select of document.querySelectorAll('[data-currency-select]')) {
+    select.addEventListener('change', () => select.form.requestSubmit());
 }

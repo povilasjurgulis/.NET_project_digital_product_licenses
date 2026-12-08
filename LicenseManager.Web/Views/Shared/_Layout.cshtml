@@ -31,9 +31,9 @@
 </ul>
 @if (User.IsInRole("Admin"))
 {
-<a class="btn btn-outline-primary admin-entry @(area == "Admin" ? "active" : "")" aria-current="@(area == "Admin" ? "page" : null)" asp-area="Admin" asp-controller="Products" asp-action="Index">Admin</a>
+<a class="btn btn-outline-primary admin-entry @(area == "Admin" ? "active" : "")" aria-current="@(area == "Admin" ? "page" : null)" asp-area="Admin" asp-controller="Reports" asp-action="Dashboard">Admin</a>
 }
-@if (User.Identity?.IsAuthenticated == true) { int cartCount=await Cart.CountAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!); <a class="btn btn-outline-secondary cart-nav" asp-area="" asp-controller="Cart" asp-action="Index"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg> Cart <span class="badge text-bg-primary" aria-label="@cartCount @(cartCount==1?"item":"items") in cart">@cartCount</span></a> }<partial name="_CurrencySelector" /><partial name="_LoginPartial" />
+@if (User.Identity?.IsAuthenticated == true) { int cartCount=await Cart.CountAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!); <a class="btn btn-outline-secondary cart-nav" asp-area="" asp-controller="Cart" asp-action="Index"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg> Cart <span class="badge text-bg-primary" aria-label="@cartCount @(cartCount==1?"item":"items") in cart">@cartCount</span></a> }@if(area=="" && (controller is "Products" or "Bundles" or "Cart" || controller=="Orders" && ViewContext.RouteData.Values["action"]?.ToString()=="Checkout")){<partial name="_CurrencySelector" />}<partial name="_LoginPartial" />
 </div>
 </nav>
 </header>

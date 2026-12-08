@@ -46,7 +46,7 @@ public class PurchaseService : IPurchaseService
         var order = new Order(clientId) { Currency = quote.Currency, CheckoutKey = key, Discount = quote.Discount, CouponCode = quote.CouponCode, CouponSnapshot = quote.CouponSnapshot };
         foreach (var line in quote.Lines)
         {
-            var item = new OrderItem(line.Product.Id, line.Price) { CartItemId = line.CartItemId };
+            var item = new OrderItem(line.Product.Id, line.Price) { CartItemId = line.CartItemId, BundleCartItemId=line.Bundle?.CartId, BundleIdSnapshot=line.Bundle?.BundleId, BundleNameSnapshot=line.Bundle?.Name, BundleTotalMinorSnapshot=line.Bundle?.TotalMinor };
             item.Snapshot(line.Product); order.AddItem(item);
         }
         _context.Orders.Add(order);
@@ -94,7 +94,7 @@ public class PurchaseService : IPurchaseService
                 {
                     ProductName = string.IsNullOrEmpty(item.ProductName) ? item.Product.Name : item.ProductName,
                     Price = item.PriceAtTheTime,
-                    PlanName = item.PlanName, DownloadLimit = item.DownloadLimit, ValidityDays = item.ValidityDays,
+                    BundleName = item.BundleNameSnapshot, PlanName = item.PlanName, DownloadLimit = item.DownloadLimit, ValidityDays = item.ValidityDays,
                     LicenseKey = keys.GetValueOrDefault(item.OrderItemId)
                 })
                 .ToList()
@@ -129,7 +129,9 @@ public class PurchaseService : IPurchaseService
                 foreach (var item in order.Items) _context.Licenses.Add(new License(item, _clock.GetUtcNow().UtcDateTime));
                 var cartIds = order.Items.Where(x => x.CartItemId.HasValue).Select(x => x.CartItemId!.Value).ToArray();
                 _context.CartItems.RemoveRange(await _context.CartItems.Where(x => x.ClientId == clientId && cartIds.Contains(x.Id)).ToListAsync());
-                if (cartIds.Length > 0 && !await _context.CartItems.AnyAsync(x => x.ClientId == clientId && !cartIds.Contains(x.Id)))
+                var bundleCartIds=order.Items.Where(x=>x.BundleCartItemId.HasValue).Select(x=>x.BundleCartItemId!.Value).Distinct().ToArray();
+                _context.RemoveRange(await _context.Set<BundleCartItem>().Where(x=>x.ClientId==clientId && bundleCartIds.Contains(x.Id)).ToListAsync());
+                if ((cartIds.Length > 0 || bundleCartIds.Length>0) && !await _context.CartItems.AnyAsync(x => x.ClientId == clientId && !cartIds.Contains(x.Id)) && !await _context.Set<BundleCartItem>().AnyAsync(x=>x.ClientId==clientId && !bundleCartIds.Contains(x.Id)))
                 {
                     var state = await _context.CartStates.FindAsync(clientId);
                     if (state?.CouponCode == order.CouponCode && state is not null) state.CouponCode = null;

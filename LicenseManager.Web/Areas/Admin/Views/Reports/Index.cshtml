@@ -1,0 +1,21 @@
+@model LicenseManager.Web.Services.ReportPage
+@using LicenseManager.Web.Services
+@{ViewData["Title"]="Reports";var q=Model.Query; string filters=$"?From={q.From:yyyy-MM-dd}&To={q.To:yyyy-MM-dd}&ProductId={q.ProductId}&Status={q.Status}";}
+<div class="page-heading"><h1>@(ViewContext.RouteData.Values["action"]?.ToString()=="Dashboard"?"Dashboard":"Reports")</h1><a class="btn btn-outline-primary" href="/admin/reports/export@filters">Export CSV</a></div>
+<form method="get" action="/admin/reports" class="filter-bar">
+<div><label for="from">From (UTC, inclusive)</label><input id="from" name="From" type="date" value="@q.From.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+<div><label for="to">To (UTC, exclusive)</label><input id="to" name="To" type="date" value="@q.To.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+<div><label for="reportProduct">Product (optional)</label><input type="search" aria-label="Find report product" class="form-control" placeholder="Find product" data-choice-search="reportProduct" data-choice-url="/admin/options/products" /><select id="reportProduct" name="ProductId" class="form-select"><option value="">All products</option>@foreach(var p in Model.Products){<option value="@p.Value" selected="@(p.Value==q.ProductId?.ToString())">@p.Label</option>}</select></div>
+<div><label for="status">Order status</label><select name="Status" id="status" class="form-select"><option value="">All statuses</option>@foreach(var status in Enum.GetValues<OrderPaymentStatus>()){<option value="@status" selected="@(q.Status==status)">@status</option>}</select></div>
+<button class="btn btn-primary">Apply</button></form>
+<p class="text-secondary">Simulated payment — no real charges. Amounts are grouped by currency.</p>
+<div class="report-metrics">
+<article class="panel"><strong>@Model.Orders</strong><span>Purchase orders</span></article>
+<article class="panel"><strong>@Model.ActiveLicenses / @Model.SuspendedLicenses / @Model.ExpiredLicenses</strong><span>Active / suspended / expired licenses</span></article>
+<article class="panel"><strong>@Model.TransferStarts / @Model.Rejections</strong><span>Transfer starts / denied requests</span></article>
+<article class="panel"><strong>@Model.OpenSupport</strong><span>Open support conversations</span></article></div>
+<h2 class="h4 mt-4">Simulated paid purchases</h2>
+@if(!Model.Revenue.Any()){<p>No paid purchases in this period.</p>}else{<div class="table-responsive"><table class="table"><thead><tr><th>Currency</th><th>Orders</th><th>Subtotal</th><th>Discount</th><th>Total</th></tr></thead><tbody>@foreach(var r in Model.Revenue){<tr><td>@r.Currency</td><td>@r.Orders</td><td>@Money.Euros(r.SubtotalMinor).ToString("N2")</td><td>@Money.Euros(r.DiscountMinor).ToString("N2")</td><td>@Money.Euros(r.TotalMinor).ToString("N2") @r.Currency</td></tr>}</tbody></table></div>}
+<h2 class="h4 mt-4">Popular products</h2><div class="table-responsive"><table class="table"><thead><tr><th>Product</th><th>Units</th><th>Gross amount</th></tr></thead><tbody>@foreach(var r in Model.Popular){<tr><td>@r.ProductName</td><td>@r.Units</td><td>@Money.Euros(r.GrossMinor).ToString("N2") @r.Currency</td></tr>}</tbody></table></div>
+<h2 class="h4 mt-4">Denied requests</h2>@if(!Model.Denials.Any()){<p>No denied requests in this period.</p>}else{<ul>@foreach(var r in Model.Denials){<li>@r.Reason: @r.Count</li>}</ul>}
+<details class="mt-3"><summary>How these figures are counted</summary><p>Ranges are UTC, at most 366 days. Orders and license cohorts use order creation time; downloads and support use their own event time. An order matches a product filter when it contains that product; revenue shows that whole order. Popular products show only matching lines, before order discounts, with at most 100 groups. Grants are excluded from sales; license counts include grants. Suspended and expired counts are separate: an inactive license counts as suspended. A transfer start is not a verified completed download. Status filters refer to the related order; unlinked activity is excluded when filtering by product or status.</p></details>

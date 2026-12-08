@@ -37,6 +37,22 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<DemoSeedRun>().HasKey(x=>x.Id);
+        modelBuilder.Entity<ProductBundle>().Property(x=>x.Revision).IsConcurrencyToken();
+        modelBuilder.Entity<BundleComponent>().HasKey(x=>new{x.ProductBundleId,x.ProductId});
+        modelBuilder.Entity<BundleComponent>().HasOne<ProductBundle>().WithMany(x=>x.Components).HasForeignKey(x=>x.ProductBundleId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<BundleComponent>().HasOne(x=>x.Product).WithMany().HasForeignKey(x=>x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<BundlePrice>().HasKey(x=>new{x.ProductBundleId,x.Currency});
+        modelBuilder.Entity<BundlePrice>().HasOne<ProductBundle>().WithMany(x=>x.Prices).HasForeignKey(x=>x.ProductBundleId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<BundlePrice>().ToTable(t=>t.HasCheckConstraint("CK_BundlePrice_Amount","AmountMinor >= 0 AND length(Currency)=3"));
+        modelBuilder.Entity<BundleCartItem>().HasIndex(x=>new{x.ClientId,x.ProductBundleId}).IsUnique();
+        modelBuilder.Entity<BundleCartItem>().HasOne(x=>x.Bundle).WithMany().HasForeignKey(x=>x.ProductBundleId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<BundleCartItem>().HasOne<IdentityUser>().WithMany().HasForeignKey(x=>x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ApiKey>().HasIndex(x=>x.SecretHash).IsUnique();
+        modelBuilder.Entity<ApiKey>().HasIndex(x=>new{x.OwnerId,x.Id});
+        modelBuilder.Entity<ApiKey>().HasOne<IdentityUser>().WithMany().HasForeignKey(x=>x.OwnerId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ApiKey>().Property(x=>x.Name).HasMaxLength(80);
+        modelBuilder.Entity<ApiKey>().Property(x=>x.SecretHash).HasMaxLength(64);
         modelBuilder.Entity<Product>().Property(x=>x.HasEurPrice).HasDefaultValue(true);
         modelBuilder.Entity<ProductPrice>().HasKey(x=>new{x.ProductId,x.Currency});
         modelBuilder.Entity<ProductPrice>().HasOne<Product>().WithMany(x=>x.CurrencyPrices).HasForeignKey(x=>x.ProductId).OnDelete(DeleteBehavior.Restrict);

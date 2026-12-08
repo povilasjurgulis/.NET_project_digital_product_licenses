@@ -123,3 +123,11 @@ h2 { font-size:1.2rem; } h3 { font-size:1.05rem; }
 .validation-summary-valid { display: none; }
 @media (max-width: 991px) { .checkout-grid, .reset-actions { grid-template-columns: minmax(0, 1fr); } .currency-selector { margin: .6rem 0; } }
 @media (max-width: 575px) { .checkout-line { flex-wrap: wrap; } .checkout-line > div { max-width: 100%; } .admin-sidebar a { display: inline-flex; } }
+.report-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}.report-metrics strong,.report-metrics span{display:block}.report-metrics strong{font-size:1.5rem}
+
+/* API settings, reports and bundles share the established compact surfaces. */
+.panel{background:var(--cv-surface);border:1px solid var(--cv-line);border-radius:var(--cv-radius);padding:var(--cv-space);overflow-wrap:anywhere}
+.filter-bar{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end;margin:1.25rem 0}
+.filter-bar>div{flex:1 1 11rem;min-width:0}.filter-bar>.form-control{flex:1 1 16rem;width:auto;min-width:0}
+.filter-bar>.btn{margin-bottom:0}.report-metrics .panel{min-width:0}
+@media(max-width:575px){.filter-bar>div{flex-basis:100%}.report-metrics{grid-template-columns:1fr}.panel{padding:1rem}}

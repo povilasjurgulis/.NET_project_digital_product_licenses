@@ -22,6 +22,7 @@ public class OrderDetailsViewModel
 // Vienos užsakymo puslapio rodomos eilutės duomenys
 public class OrderLineViewModel
 {
+    public string? BundleName {get;init;}
     public string PlanName { get; init; } = "";
     public int DownloadLimit { get; init; }
     public int? ValidityDays { get; init; }

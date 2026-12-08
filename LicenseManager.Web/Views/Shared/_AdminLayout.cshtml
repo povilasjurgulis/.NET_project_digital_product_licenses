@@ -9,7 +9,8 @@
 <div class="admin-shell">
 <aside class="admin-sidebar" aria-label="Admin navigation">
 <a class="back-to-store" asp-area="" asp-controller="Products" asp-action="Index">← Back to Store</a>
-<p class="nav-group-label">Catalog</p>
+<a class="@(Active("Reports") ? "active" : "")" href="/admin/dashboard">Dashboard &amp; reports</a>
+<p class="nav-group-label">Catalog</p><a class="@(Active("Bundles") ? "active" : "")" href="/admin/bundles">Bundles</a>
 <a class="@(Active("Products") ? "active" : "")" aria-current="@(Active("Products") ? "page" : null)" asp-area="Admin" asp-controller="Products" asp-action="Index">Products &amp; releases</a>
 <a class="@(Active("Categories") ? "active" : "")" aria-current="@(Active("Categories") ? "page" : null)" asp-area="Admin" asp-controller="Categories" asp-action="Index">Categories</a>
 <a class="@(Active("Coupons") ? "active" : "")" aria-current="@(Active("Coupons") ? "page" : null)" asp-area="Admin" asp-controller="Coupons" asp-action="Index">Coupons</a><p class="nav-group-label">Access</p>

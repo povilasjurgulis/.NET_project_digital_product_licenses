@@ -1,0 +1,21 @@
+@model List<ApiKey>
+@using LicenseManager.Web.Services
+@{ ViewData["Title"]="API keys"; var form=ViewBag.Form as ApiKeyForm ?? new(); ApiKeyQuery query=ViewBag.Query; int page=query.Page; string filter=$"&q={Uri.EscapeDataString(query.Q??" ")}&status={query.Status}"; }
+<div class="page-heading"><h1>API keys</h1></div>
+<form method="get" class="filter-bar"><label for="keySearch" class="visually-hidden">Search API keys</label><input id="keySearch" name="q" value="@query.Q" maxlength="100" placeholder="Search API keys" class="form-control" /><label for="keyStatus" class="visually-hidden">Key status</label><select id="keyStatus" name="status" class="form-select w-auto">@foreach(var status in new[]{"all","active","expired","revoked"}){<option value="@status" selected="@(query.Status==status)">@System.Globalization.CultureInfo.GetCultureInfo("en-GB").TextInfo.ToTitleCase(status)</option>}</select><button class="btn btn-outline-primary">Filter</button></form>
+<div asp-validation-summary="All" class="text-danger"></div>
+<details class="mb-4"><summary>Create API key</summary>
+<form method="post" action="/settings/api-keys" class="panel mt-3">
+@Html.AntiForgeryToken()
+<label for="keyName">Name</label><input id="keyName" name="Name" value="@form.Name" maxlength="80" required class="form-control" />
+<label for="validDays">Valid for (days)</label><input id="validDays" name="ValidDays" type="number" min="1" max="365" value="@form.ValidDays" required class="form-control" />
+<fieldset class="my-3"><legend class="h6">Permissions</legend>@foreach(var scope in ApiKeyService.AllowedScopes){<label class="d-block"><input type="checkbox" name="Scopes" value="@scope" checked="@form.Scopes.Contains(scope)" /> @scope</label>}</fieldset>
+<button class="btn btn-primary">Create key</button>
+</form></details>
+@if(!Model.Any()){<p>@(string.IsNullOrWhiteSpace(query.Q) && query.Status=="all"?"No API keys yet.":"No API keys match these filters.")</p>}
+@foreach(var key in Model.Take(20)){
+<article class="panel mb-3"><h2 class="h5">@key.Name</h2><p><code>@key.Prefix…</code> · @(key.RevokedAtUtc.HasValue?"Revoked":key.ExpiresAtUtc<=DateTime.UtcNow?"Expired":"Active")</p>
+<small>Expires @key.ExpiresAtUtc.ToString("dd MMM yyyy HH:mm") UTC · Last used @(key.LastUsedAtUtc?.ToString("dd MMM yyyy HH:mm")??"Never")@(key.LastUsedAtUtc.HasValue?" UTC":"")</small>
+<p>@key.Scopes</p>@if(!key.RevokedAtUtc.HasValue){<form method="post" action="/settings/api-keys/@key.Id/revoke">@Html.AntiForgeryToken()<button class="btn btn-outline-danger">Revoke</button></form>}</article>}
+@if(page>1){<a href="?page=@(page-1)@filter">Previous</a>} @if(Model.Count>20){<a href="?page=@(page+1)@filter">Next</a>}
+<details class="mt-3"><summary>Integration help</summary><p>Send your key as an Authorization: Bearer header. Keep it private. Limits: 60 requests per minute per account; public catalog: per network address. License validation checks server permissions and remaining transfer starts. It is not offline DRM.</p><p>GET /api/v1/catalog · GET /api/v1/orders · GET /api/v1/licenses · POST /api/v1/licenses/validate</p></details>

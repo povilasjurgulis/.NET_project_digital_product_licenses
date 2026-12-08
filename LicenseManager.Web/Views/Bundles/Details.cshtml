@@ -1,0 +1,7 @@
+@model ProductBundle
+@inject LicenseManager.Web.Services.CurrencySelection Selection
+@{ViewData["Title"]=Model.Name;string currency=await Selection.CurrentAsync();var price=Model.Prices.SingleOrDefault(x=>x.Currency==currency);}
+<a href="/bundles">Back to bundles</a><h1>@Model.Name</h1><p>@Model.Description</p>
+<section class="surface"><h2>Included products</h2><ul>@foreach(var c in Model.Components.OrderBy(x=>x.ProductId)){<li><a href="/products/@c.ProductId">@c.Product.Name</a> · @UiLabels.Plan(c.Product.DefaultLicensePlan.Name)</li>}</ul>
+@if(price is not null){<strong>@Money.Euros(price.AmountMinor).ToString("N2") @currency</strong><form method="post" action="/cart/bundles/@Model.Id">@Html.AntiForgeryToken()<button class="btn btn-primary mt-3">Add bundle to cart</button></form>}else{<p>Unavailable in @currency. @if(Model.Prices.Any()){<span>Choose @string.Join(", ",Model.Prices.Select(x=>x.Currency)) in the currency selector.</span>}</p>}
+<details class="mt-3"><summary>Bundle license terms</summary><p>One license per included product, using its current plan. A product can appear only once in a cart. Bundle prices are split equally across products, with remainder cents assigned by product order. Coupons apply to those component amounts. Your order preserves the bundle and license terms at checkout.</p></details></section>

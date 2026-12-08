@@ -2,10 +2,11 @@
 @inject LicenseManager.Web.Services.CurrencyCatalog Currencies
 @{ ViewData["Title"]="Cart"; string? couponError=TempData["CouponError"] as string ?? Model.Quote?.CouponError; }
 <div class="page-heading"><h1>Cart</h1><a asp-controller="Products" asp-action="Index">Continue shopping</a></div>
-@if(Model.Items.Count==0){<section class="surface empty-state"><h2>Your cart is empty</h2><a class="btn btn-primary" asp-controller="Products" asp-action="Index">Browse Store</a></section>}
+@if(Model.Items.Count+Model.Bundles.Count==0){<section class="surface empty-state"><h2>Your cart is empty</h2><a class="btn btn-primary" asp-controller="Products" asp-action="Index">Browse Store</a></section>}
 else {
 <div class="checkout-grid"><section class="surface"><h2>Your products</h2>
 @foreach(var item in Model.Items){decimal? price=Currencies.Price(item.Product,Model.Currency);<article class="checkout-line"><div><h3>@item.Product.Name</h3><p class="help-label">@item.Product.DefaultLicensePlan.Name</p>@if(price is null){<p class="text-warning">Unavailable in @Model.Currency. Choose another currency or remove this item.</p>}</div><div class="text-end"><strong>@(price?.ToString("N2") ?? "Not priced") @Model.Currency</strong><form asp-action="Remove" asp-route-productId="@item.ProductId" method="post"><button class="btn btn-sm btn-outline-secondary">Remove</button></form></div></article>}
+@foreach(var entry in Model.Bundles){var bp=entry.Bundle.Prices.SingleOrDefault(x=>x.Currency==Model.Currency);<article class="checkout-line"><div><h3>@entry.Bundle.Name</h3><small>@entry.Bundle.Components.Count products · Bundle</small></div><div class="text-end"><strong>@(bp is null?"Unavailable":Money.Euros(bp.AmountMinor).ToString("N2")) @Model.Currency</strong><form asp-controller="Bundles" asp-action="Remove" asp-route-id="@entry.ProductBundleId" method="post"><button class="btn btn-sm btn-outline-secondary">Remove bundle</button></form></div></article>}
 <form asp-action="Clear" method="post" data-confirm="Clear your cart?"><button class="btn btn-outline-secondary">Clear cart</button></form></section>
 <section class="surface order-summary"><h2>Order summary</h2>
 @if(Model.Quote is not null){<partial name="_PriceSummary" model="Model.Quote" />}

@@ -9,6 +9,19 @@ namespace LicenseManager.Tests;
 public class StorefrontUxTests
 {
     [Fact]
+    public async Task Currency_is_compact_commerce_only_and_selected_USD_is_authoritative()
+    {
+        await using var database=await PurchaseDatabase.CreateAsync();
+        await using(var db=database.Open()){db.Add(new ProductPrice{ProductId=1,Currency="USD",AmountMinor=6321});await db.SaveChangesAsync();}
+        await using var factory=new PurchaseWebFactory(database);using var client=await factory.SignedIn("client-a",true);
+        foreach(string url in new[]{"/","/Home/Privacy","/admin/products","/Identity/Account/Manage"})Assert.DoesNotContain("id=\"storeCurrency\"",await client.GetStringAsync(url));
+        string store=await client.GetStringAsync("/Products");Assert.Contains("data-currency-select",store);Assert.DoesNotContain(">Set currency<",store);
+        await Post(client,"/currency",store,("currency","USD"),("returnUrl","/Products"));
+        store=await client.GetStringAsync("/Products");Assert.Contains("63.21 USD",store);Assert.Contains("value=\"USD\" selected=\"selected\"",store);
+        Assert.Contains("63.21 USD",await client.GetStringAsync("/products/1"));
+        await using var verify=database.Open();Assert.Equal("USD",(await verify.CartStates.SingleAsync()).Currency);
+    }
+    [Fact]
     public async Task Checkout_review_is_owner_bound_required_and_rechecked_after_currency_switch()
     {
         await using var database=await PurchaseDatabase.CreateAsync();

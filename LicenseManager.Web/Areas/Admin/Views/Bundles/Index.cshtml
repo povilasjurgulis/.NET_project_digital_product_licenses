@@ -1,0 +1,7 @@
+@model LicenseManager.Web.Services.BundlePage
+@{ViewData["Title"]="Bundles";}
+<div class="page-heading"><h1>Bundles</h1><a class="btn btn-primary" href="/admin/bundles/create">New bundle</a></div>
+<form method="get" class="filter-bar"><input name="Q" value="@Model.Query.Q" maxlength="100" aria-label="Search bundles" placeholder="Search bundles" class="form-control" /><button class="btn btn-outline-primary">Search</button></form>
+@if(!Model.Items.Any()){<p>No bundles yet.</p>}
+@foreach(var b in Model.Items){<article class="panel mb-3"><h2 class="h5">@b.Name <span class="badge text-bg-secondary">@(b.IsArchived?"Archived":"Active")</span></h2><p>@b.Components.Count products · @string.Join(" · ",b.Prices.Select(x=>$"{Money.Euros(x.AmountMinor):N2} {x.Currency}"))</p><a class="btn btn-outline-primary" href="/admin/bundles/@b.Id/edit">Edit bundle</a><form method="post" action="/admin/bundles/@b.Id/archive" class="mt-3">@Html.AntiForgeryToken()<input name="archived" type="hidden" value="@(!b.IsArchived)" /><label for="reason-@b.Id">Administrative reason</label><input id="reason-@b.Id" name="reason" maxlength="500" required class="form-control" /><button class="btn btn-outline-secondary mt-2">@(b.IsArchived?"Restore":"Archive")</button></form></article>}
+@if(Model.Query.Page>1){<a href="?page=@(Model.Query.Page-1)&Q=@Uri.EscapeDataString(Model.Query.Q??"")">Previous</a>}@if(Model.HasNext){<a href="?page=@(Model.Query.Page+1)&Q=@Uri.EscapeDataString(Model.Query.Q??"")">Next</a>}

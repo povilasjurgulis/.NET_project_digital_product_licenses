@@ -1,0 +1,19 @@
+@host = https://localhost:7001
+# Supply a temporary key locally. Do not commit credentials.
+@key = REPLACE_LOCALLY
+GET {{host}}/api/v1/catalog?currency=USD&pageSize=10
+
+### Own orders
+GET {{host}}/api/v1/orders
+Authorization: Bearer {{key}}
+
+### Own licenses
+GET {{host}}/api/v1/licenses
+Authorization: Bearer {{key}}
+
+### Minimal server eligibility check; never put license keys in URLs
+POST {{host}}/api/v1/licenses/validate
+Authorization: Bearer {{key}}
+Content-Type: application/json
+
+{"licenseKey":"REPLACE_LOCALLY"}

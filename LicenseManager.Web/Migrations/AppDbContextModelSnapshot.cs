@@ -38,6 +38,56 @@ namespace LicenseManager.Web.Migrations
                     b.ToTable("AdminSeenItem");
                 });
 
+            modelBuilder.Entity("ApiKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastUsedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Scopes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SecretHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SecretHash")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerId", "Id");
+
+                    b.ToTable("ApiKey");
+                });
+
             modelBuilder.Entity("AuditEntry", b =>
                 {
                     b.Property<long>("Id")
@@ -86,6 +136,63 @@ namespace LicenseManager.Web.Migrations
                     b.HasIndex("EntityType", "EntityId");
 
                     b.ToTable("AuditEntries");
+                });
+
+            modelBuilder.Entity("BundleCartItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ClientId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProductBundleId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductBundleId");
+
+                    b.HasIndex("ClientId", "ProductBundleId")
+                        .IsUnique();
+
+                    b.ToTable("BundleCartItem");
+                });
+
+            modelBuilder.Entity("BundleComponent", b =>
+                {
+                    b.Property<int>("ProductBundleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ProductBundleId", "ProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("BundleComponent");
+                });
+
+            modelBuilder.Entity("BundlePrice", b =>
+                {
+                    b.Property<int>("ProductBundleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Currency")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("AmountMinor")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ProductBundleId", "Currency");
+
+                    b.ToTable("BundlePrice", t =>
+                        {
+                            t.HasCheckConstraint("CK_BundlePrice_Amount", "AmountMinor >= 0 AND length(Currency)=3");
+                        });
                 });
 
             modelBuilder.Entity("CartItem", b =>
@@ -261,6 +368,19 @@ namespace LicenseManager.Web.Migrations
                     b.HasIndex("CouponId", "ClientId");
 
                     b.ToTable("CouponRedemption");
+                });
+
+            modelBuilder.Entity("DemoSeedRun", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CompletedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DemoSeedRun");
                 });
 
             modelBuilder.Entity("DownloadAttempt", b =>
@@ -727,6 +847,18 @@ namespace LicenseManager.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("BundleCartItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("BundleIdSnapshot")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("BundleNameSnapshot")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("BundleTotalMinorSnapshot")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("CartItemId")
                         .HasColumnType("INTEGER");
 
@@ -876,6 +1008,33 @@ namespace LicenseManager.Web.Migrations
                             Price = 5700L,
                             RequiredPlugins = ""
                         });
+                });
+
+            modelBuilder.Entity("ProductBundle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Revision")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProductBundle");
                 });
 
             modelBuilder.Entity("ProductPrice", b =>
@@ -1107,6 +1266,58 @@ namespace LicenseManager.Web.Migrations
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
                         .WithMany()
                         .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ApiKey", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BundleCartItem", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ProductBundle", "Bundle")
+                        .WithMany()
+                        .HasForeignKey("ProductBundleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bundle");
+                });
+
+            modelBuilder.Entity("BundleComponent", b =>
+                {
+                    b.HasOne("ProductBundle", null)
+                        .WithMany("Components")
+                        .HasForeignKey("ProductBundleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("BundlePrice", b =>
+                {
+                    b.HasOne("ProductBundle", null)
+                        .WithMany("Prices")
+                        .HasForeignKey("ProductBundleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -1419,6 +1630,13 @@ namespace LicenseManager.Web.Migrations
             modelBuilder.Entity("Product", b =>
                 {
                     b.Navigation("CurrencyPrices");
+                });
+
+            modelBuilder.Entity("ProductBundle", b =>
+                {
+                    b.Navigation("Components");
+
+                    b.Navigation("Prices");
                 });
 #pragma warning restore 612, 618
         }

@@ -13,6 +13,10 @@ public class OrderItem
     public int? ValidityDays { get; set; }
     public int CategoryId { get; set; } = 1;
     public int? CartItemId { get; set; }
+    public int? BundleCartItemId {get;set;}
+    public int? BundleIdSnapshot {get;set;}
+    public string? BundleNameSnapshot {get;set;}
+    public long? BundleTotalMinorSnapshot {get;set;}
 
     public void Snapshot(Product product)
     {
