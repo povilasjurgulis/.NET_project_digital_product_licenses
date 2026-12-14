@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace LicenseManager.Tests;
 
@@ -19,11 +21,11 @@ internal sealed class PurchaseDatabase : IAsyncDisposable
         new DbContextOptionsBuilder<AppDbContext>().UseSqlite(ConnectionString)
             .AddInterceptors(interceptors).Options);
 
-    public static async Task<PurchaseDatabase> CreateAsync()
+    public static async Task<PurchaseDatabase> CreateAsync(string? migration = null)
     {
         var database = new PurchaseDatabase();
         await using var context = database.Open();
-        await context.Database.MigrateAsync();
+        await context.GetService<IMigrator>().MigrateAsync(migration);
         foreach (string id in new[] { "client-a", "client-b" })
         {
             string email = $"{id}@example.test";

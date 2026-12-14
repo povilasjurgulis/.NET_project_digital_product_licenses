@@ -221,3 +221,15 @@ PublicMedia:RootPath už repo/Web ir atskirai nuo FileStorage:RootPath, default 
 Frankfurter v2 oficialus ECB provider maršrutas, anonymous server HTTP15s/32KB/validated two same-date positive decimal rates. Immutable DB sets ir atskiras last refresh status; fail nekeičia paskutinio good set. MaximumAgeDays default7 UTC calendar days, future data nepriimama. Admin GET/POST refresh su CSRF/audit; ExchangeRates:RefreshEnabled=true / RefreshMinutes360, Testing išjungtas. Nėra HTTP ar DB price lookup Razor cikluose. Fake HTTP/controlled time testai; real request tik atskira formatų patikra.
 
 Preference: explicit DB customer choice arba anonymous cookie; automatinė browser locale region suggestion tik be explicit choice, neutral/ambiguous/unsupported→EUR. Existing full cart currency turi būti išsaugota; manual switch tik per bendrą cart/coupon validaciją, auto preference reset krepšelio nemutuoja. Istorinių orders preference neliečia. Jokio IP-geolocation ar PII rate provider.
+
+
+## D038. Automatic valiuta naudoja browser laiko juostos užuominą
+
+2026-12-14 en-GB nereiškia, kad klientas gyvena JK. Be explicit preference naršyklės regional IANA time zone patikslina kalbos užuominą: Europe/Vilnius/Europe region fallback EUR, London GBP, atpažintos US zonos USD. UTC, netinkama ar neatpažinta regioninė užuomina palieka ankstesnį Accept-Language fallback. Tai nėra fizinės vietos ar rezidavimo nustatymas; nėra geolocation, IP lookup ar external personal data request. Explicit preference ir esamo populated cart currency išlaiko prioritetą.
+
+Esamas antiforgery POST /currency detectOnly saugo tik bounded browser hint30dHttpOnlycookie, niekada nekeičia account preference / cart / order. JS vieną kartą suderina hint ir perkrauna tik Automatic; pasikeitus rankiniam pasirinkimui ar jau submitting checkout neperkrauna. Cookies/JS nebuvimo atveju išlieka locale fallback ir manual EUR/USD/GBP. UI English, select padding-inline-end2.5rem/min-width12rem palieka vietą Bootstrap rodyklei. Tests: en-GB/Vilnius, owner/manual/cart/CSRF ir tikras Edge1440/1024/768/390. Be migracijos.
+
+
+## D039. Esamų media revision remontas tik nauja duomenų migracija
+
+2026-12-14 AddPublicMediaAndExchangePricing backfill tik seed1–3 paliko kitus senus products su blank revision; MVC implicit Required pagrįstai atmetė tikrą blank iš formos. BackfillProductMediaRevisions tik netinkamiems null/empty/whitespace suteikia random32hex, nepaliečia valid tokens ir nėra runtime GET/POST fallback. SQLite trim su visu .NET whitespace sąrašu, nes default trim pašalina tik ASCII space. Repair idempotent, Down nekuria blank / invalid revision iš naujo. New Product initializer "initial" jau valid, nekeičiamas į dinaminį seed token. MediaForm Required explicit, DB IsConcurrencyToken ir stale compare išlieka. Teste p7 kuriamas prieš media schema, migracijos, real admin hidden token / multipart cover+GIF / stale token rejection per independent contexts/requests. Taikyta tik po atskiro verified backup; originali migracija neperrašyta.

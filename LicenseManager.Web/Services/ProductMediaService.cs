@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace LicenseManager.Web.Services;
 public class MediaForm
 {
-    public string Revision {get;set;}="";
+    [Required] public string Revision {get;set;}="";
     public int? Id {get;set;}
     public bool Cover {get;set;}
     [Required,StringLength(100)] public string Title {get;set;}="";

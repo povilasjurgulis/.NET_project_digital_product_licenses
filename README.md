@@ -2,6 +2,8 @@
 
 ## Dabartinė versija: UX / medija / ECB kainodara
 
+Automatic naudoja browser regioninę laiko juostą prieš kalbos fallback: en-GB + Europe/Vilnius → EUR. Rankiniai pasirinkimai ir pilnas cart nekinta. Valiutos rodyklei palikta vietos. Naujausia patikra192/192; Roslyn5485/4325;152runtime.
+
 English MVC UI, cover/gallery draft/publish, searchable Admin product controls ir EUR-base automatic USD/GBP su manual overrides/unavailable. Build0/0;184/184;Roslyn5470/4313;152 runtime actions. Tikslūs veiksmai ir ribos [FINAL_REPORT](docs/FINAL_REPORT.md), [DEMO](docs/DEMO.md), [STATUS](docs/STATUS.md). Sprendimai D035–D037 pakeičia senus no-FX / cover / visible simulation notice apribojimus. Mokėjimas techniškai tebėra imituotas, be realaus provider ar kortelių.
 
 Public media: `%LOCALAPPDATA%/CreatorVault/PublicMedia` arba `PublicMedia:RootPath`, už repo ir atskirai nuo PrivateStorage. Admin `/admin/products/{id}/media`; public `/media/{id}` tik published/available. Images10MB/GIF20MB/video100MB,10gallery items, metadata/alt ir accessible reorder. Video be transcoding, codec support priklauso nuo naršyklės; default generic poster.

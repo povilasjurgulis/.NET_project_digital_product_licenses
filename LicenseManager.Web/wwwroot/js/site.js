@@ -103,6 +103,16 @@ for(const form of document.querySelectorAll('[data-plan-expiry]')) {
 // Selecting a currency commits it immediately; the returned server selection reflects validation.
 for (const select of document.querySelectorAll('[data-currency-select]')) {
     select.addEventListener('change', () => select.form.requestSubmit());
+    // Browser language can be English (UK) in Lithuania. A regional time-zone hint
+    // refines Automatic without geolocation or modifying a populated cart.
+    const zoneInput=select.form.querySelector('[data-browser-zone]');
+    let zone;try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone;}catch{}
+    if(zoneInput && zone && zoneInput.value!==zone && select.value==='auto'){
+        const data=new FormData(select.form);data.set('browserTimeZone',zone);data.set('detectOnly','true');
+        fetch(select.form.action,{method:'POST',credentials:'same-origin',body:data}).then(response=>{
+            if(response.status===204 && select.value==='auto' && !document.querySelector('[data-prevent-repeat][data-submitting="true"]'))location.reload();
+        }).catch(()=>{}); // Without the hint, the server's locale fallback remains usable.
+    }
 }
 
 // Preview arithmetic mirrors Money.Cents: decimal minor units, midpoint away from zero.

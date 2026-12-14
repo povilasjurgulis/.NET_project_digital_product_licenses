@@ -19,6 +19,16 @@ public class CurrencySelection(AppDbContext db,CurrencyCatalog currencies,IHttpC
             }).Distinct().ToList();return codes.Count==1?codes[0]:"EUR";
         }catch(ArgumentException){return "EUR";}
     }
+    public const string BrowserZoneCookie="cv-browser-zone";
+    public static string? SuggestFromTimeZone(string? zone)
+    {
+        if(string.IsNullOrEmpty(zone) || zone.Length>100 || !TimeZoneInfo.TryFindSystemTimeZoneById(zone,out _))return null;
+        if(zone is "Europe/London" or "Europe/Belfast")return "GBP";
+        if(zone.StartsWith("Europe/",StringComparison.Ordinal))return "EUR";
+        if(zone is "America/New_York" or "America/Chicago" or "America/Denver" or "America/Los_Angeles" or "America/Phoenix" or "America/Anchorage" or "America/Adak" or "America/Detroit" or "America/Boise" or "America/Juneau" or "America/Menominee" or "America/Metlakatla" or "America/Nome" or "America/Sitka" or "America/Yakutat" or "Pacific/Honolulu" ||
+            zone.StartsWith("America/Indiana/",StringComparison.Ordinal) || zone.StartsWith("America/Kentucky/",StringComparison.Ordinal) || zone.StartsWith("America/North_Dakota/",StringComparison.Ordinal))return "USD";
+        return null; // UTC and other non-regional/unsupported hints retain the locale fallback.
+    }
     private async Task<string> LoadAsync()
     {
         var context=http.HttpContext;string? client=context?.User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -29,6 +39,6 @@ public class CurrencySelection(AppDbContext db,CurrencyCatalog currencies,IHttpC
             var cart=await db.CartStates.AsNoTracking().SingleOrDefaultAsync(x=>x.ClientId==client);
             if(cart is not null)return currencies.Validate(cart.Currency);
         }
-        return IsAutomatic?Suggest(context?.Request.Headers.AcceptLanguage.ToString()):explicitCode!;
+        return IsAutomatic?SuggestFromTimeZone(context?.Request.Cookies[BrowserZoneCookie])??Suggest(context?.Request.Headers.AcceptLanguage.ToString()):explicitCode!;
     }
 }

@@ -21,6 +21,29 @@ public class ExchangePricingTests
     [Theory]
     [InlineData("en-US","USD")][InlineData("en-GB","GBP")][InlineData("lt-LT","EUR")][InlineData("en","EUR")][InlineData(null,"EUR")][InlineData("ja-JP","EUR")][InlineData("broken_locale","EUR")][InlineData("en-US;q=0.8,en-GB;q=0.8","EUR")][InlineData("en-GB,en-US;q=0.5","GBP")]
     public void Locale_is_a_region_suggestion_with_safe_fallback(string? locale,string expected)=>Assert.Equal(expected,CurrencySelection.Suggest(locale));
+    [Theory]
+    [InlineData("Europe/Vilnius","EUR")][InlineData("Europe/London","GBP")][InlineData("Europe/Berlin","EUR")]
+    [InlineData("America/New_York","USD")][InlineData("UTC",null)][InlineData("Europe/Unknown",null)][InlineData(null,null)]
+    public void Regional_time_zone_refines_language_without_treating_UTC_as_a_location(string? zone,string? expected)=>Assert.Equal(expected,CurrencySelection.SuggestFromTimeZone(zone));
+    [Fact]
+    public async Task British_browser_in_Vilnius_gets_EUR_but_detection_never_overwrites_manual_preference_or_cart()
+    {
+        await using var database=await PurchaseDatabase.CreateAsync();
+        await using(var db=database.Open()){db.AddRange(new ProductPrice{ProductId=1,Currency="GBP",AmountMinor=5500},new ProductPrice{ProductId=1,Currency="USD",AmountMinor=6000});await db.SaveChangesAsync();}
+        await using var factory=new PurchaseWebFactory(database);using var client=await factory.SignedIn("client-a");client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en-GB");
+        string page=await client.GetStringAsync("/Products");Assert.Contains("Automatic (GBP)",page);
+        Assert.Equal(HttpStatusCode.BadRequest,(await client.PostAsync("/currency",new FormUrlEncodedContent(new Dictionary<string,string>{{"currency","auto"},{"detectOnly","true"},{"browserTimeZone","Europe/Vilnius"}}))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,(await Post(client,"/currency",page,("currency","auto"),("detectOnly","true"),("browserTimeZone","Europe/Vilnius"))).StatusCode);
+        page=await client.GetStringAsync("/Products");Assert.Contains("Automatic (EUR)",page);Assert.Contains("47.00 EUR",page);
+        await Post(client,"/currency",page,("currency","USD"));
+        await Post(client,"/currency",page,("currency","auto"),("detectOnly","true"),("browserTimeZone","Europe/London"));
+        page=await client.GetStringAsync("/Products");Assert.Contains("60.00 USD",page);
+        await Post(client,"/cart/items",page,("productId","1"));await Post(client,"/currency",page,("currency","auto"));
+        await Post(client,"/currency",page,("currency","auto"),("detectOnly","true"),("browserTimeZone","Europe/Vilnius"));
+        Assert.Contains("60.00 USD",await client.GetStringAsync("/cart"));
+        await using var verify=database.Open();Assert.Equal("USD",(await verify.CartStates.SingleAsync()).Currency);Assert.Null((await verify.Set<CurrencyPreference>().SingleAsync()).Currency);
+        Assert.Equal(HttpStatusCode.BadRequest,(await Post(client,"/currency",page,("currency","auto"),("detectOnly","true"),("browserTimeZone",new string('x',101)))).StatusCode);
+    }
     [Fact]
     public async Task Cached_rates_modes_rounding_zero_missing_base_and_calendar_age_are_explicit()
     {
