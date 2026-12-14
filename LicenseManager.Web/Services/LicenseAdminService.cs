@@ -49,7 +49,7 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
         foreach(var license in licenses) await ApplyAsync(license,form.Action,new() {Reason=form.Reason});
         await db.SaveChangesAsync();await tx.CommitAsync();
     }
-    public async Task FillGrantAsync(GrantLicenseForm form)=>form.Products=await db.Products.AsNoTracking().OrderBy(x=>x.Name).Take(100).ToListAsync();
+    public async Task FillGrantAsync(GrantLicenseForm form)=>form.Products=await db.Products.AsNoTracking().OrderByDescending(x=>x.Id==form.ProductId).ThenBy(x=>x.Name).ThenBy(x=>x.Id).Take(100).ToListAsync();
     public async Task<int> GrantAsync(GrantLicenseForm form)
     {
         await using var tx = await db.Database.BeginTransactionAsync();

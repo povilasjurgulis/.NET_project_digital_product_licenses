@@ -4,7 +4,7 @@
 <section class="surface decision-summary" data-item-detail>
 <div class="page-heading"><h2>@(t.Kind==SupportKind.DownloadReset?c.Product:t.Subject)</h2><span class="status-badge">Conversation: @SupportLabels.Status(t.Status)</span></div>
 @if(Model.IsAdmin){<p><strong>Customer:</strong> @c.CustomerEmail</p>}
-@if(c.LicenseId.HasValue){<p>License #@c.LicenseId · <strong>@c.Used / @c.Limit</strong> transfer starts <a asp-area="@(Model.IsAdmin?"Admin":"")" asp-controller="Licenses" asp-action="Details" asp-route-id="@c.LicenseId">License details</a></p>}
+@if(c.LicenseId.HasValue){<p>License #@c.LicenseId · <strong>@c.Used / @c.Limit</strong> download attempts <a asp-area="@(Model.IsAdmin?"Admin":"")" asp-controller="Licenses" asp-action="Details" asp-route-id="@c.LicenseId">License details</a></p>}
 @if(t.Kind==SupportKind.DownloadReset){
 <p>Reset decision: <strong class="decision-@t.Decision">@UiLabels.Reset(t.Decision)</strong></p>
 @if(t.Decision==ResetDecision.Pending){<p class="help-label">Awaiting an administrator's decision.</p>}

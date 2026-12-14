@@ -1,5 +1,17 @@
 # CreatorVault
 
+## Dabartinė versija: UX / medija / ECB kainodara
+
+English MVC UI, cover/gallery draft/publish, searchable Admin product controls ir EUR-base automatic USD/GBP su manual overrides/unavailable. Build0/0;184/184;Roslyn5470/4313;152 runtime actions. Tikslūs veiksmai ir ribos [FINAL_REPORT](docs/FINAL_REPORT.md), [DEMO](docs/DEMO.md), [STATUS](docs/STATUS.md). Sprendimai D035–D037 pakeičia senus no-FX / cover / visible simulation notice apribojimus. Mokėjimas techniškai tebėra imituotas, be realaus provider ar kortelių.
+
+Public media: `%LOCALAPPDATA%/CreatorVault/PublicMedia` arba `PublicMedia:RootPath`, už repo ir atskirai nuo PrivateStorage. Admin `/admin/products/{id}/media`; public `/media/{id}` tik published/available. Images10MB/GIF20MB/video100MB,10gallery items, metadata/alt ir accessible reorder. Video be transcoding, codec support priklauso nuo naršyklės; default generic poster.
+
+Frankfurter v2 ECB: `/admin/exchange-rates` → Refresh; `ExchangeRates:RefreshEnabled=true`, `RefreshMinutes=360`, `MaximumAgeDays=7` (`ExchangeRates__...` env). Testing worker išjungtas. Persist last successful source/date/retrieval, HTTP15s timeout; be current rates Auto unavailable, manual kainos veikia. Seni missing liko unavailable. Naujas product/bundle/renewal target gali būti Auto; manual laimi; 0/free nėra missing. Historical orders/renewals/report ISO sums nekinta.
+
+Šio pavedimo migration backup atskirai patikrinta `verified-20261214T132034783218Z.db`, po taikymo41 senų business lentelių old-column hashes sutampa. Naujoms migracijoms visada pakartoti backup procedūrą; ankstesnės kopijos nėra naujų duomenų backup.
+
+## Ankstesnė versija (istorija)
+
 ## 2026-12-14 licencijų valdymas
 
 Dabartinis build 0 errors/warnings, testai 154/154; Roslyn: 5004 kvalifikuojamos eilutės / 3934 be brace-only (bazė 4053). Aktualios funkcijos ir tikslūs veiksmai FINAL_REPORT / DEMO. UI English, UTC, graphite/violet. Stale moderation tikrina matytą Revision, ne vien DB concurrency.
@@ -12,7 +24,7 @@ Dabartinis build 0 errors/warnings, testai 154/154; Roslyn: 5004 kvalifikuojamos
 Naujos migracijos taikomos pagal žemiau esančią backup procedūrą, **backup ir EF atskiros komandos**, tik po verified exit0. Šio pavedimo before kopija `verified-20261214T003748085897Z.db`, 33 senų lentelių kontrolinės sumos po migration sutampa. Senesnis C incidentas žemiau dokumentuojamas kaip istorija, ne šio pavedimo rezultatas. Istorinės neatpažįstamo plano licencijos nėra spėjimu perjungiamos į naują planą — kontaktuoti support.
 
 
-.NET 10 MVC / Razor, EF Core SQLite ir Identity skaitmeninių produktų parduotuvė. UI anglų kalba, tamsus graphite / violet dizainas. Kainos EUR / USD / GBP įvedamos atskirai, ne konvertuojamos. Mokėjimas imituojamas; kvota skaičiuoja failo perdavimo pradžias, ne patvirtintus pilnus atsisiuntimus.
+.NET 10 MVC / Razor, EF Core SQLite ir Identity skaitmeninių produktų parduotuvė. UI anglų kalba, tamsus graphite / violet dizainas. EUR yra bazinė kainų valiuta; USD/GBP turi Automatic conversion, Manual price arba Unavailable režimą. Mokėjimas imituojamas; kvota skaičiuoja failo perdavimo pradžias, ne patvirtintus pilnus atsisiuntimus.
 
 ## Paleidimas
 
@@ -57,7 +69,7 @@ Atkuriamas izoliuotas demo ir 7 min. scenarijus — [docs/DEMO.md](docs/DEMO.md)
 
 Raktai `/settings/api-keys`, pilna paslaptis rodoma vieną kartą. Header `Authorization: Bearer ...`; scopes `orders:read`, `licenses:read`, `licenses:validate`. Cookie negali pakeisti API rakto. Pavyzdžiai [docs/integration.http](docs/integration.http), naudokite savo laikinus kintamuosius ir necommitinkite paslapčių.
 
-`/admin/dashboard`, `/admin/reports`, `/admin/reports/export`: UTC `[From,To)`, iki 366 dienų, tik Admin. Pardavimo sumos tik Paid Purchase, atskirai pagal istorinę valiutą; grants nėra pardavimai. CSV turi minor units, precision ir apsaugą nuo formula injection. Daugiausia 100 populiarių produkto / pavadinimo / valiutos grupių. Rinkinių komponentų sumos paskirstomos tiksliai, užsakymo nuolaida rodoma atskirai.
+`/admin/dashboard`, `/admin/reports`, `/admin/reports/export`: UTC `[From,To)`, iki 366 dienų, tik Admin. Pardavimo sumos Paid Product purchases ir License renewals, atskirai pagal istorinę valiutą; grants nėra pardavimai. CSV turi minor units, precision ir apsaugą nuo formula injection. Daugiausia 100 populiarių produkto / pavadinimo / valiutos grupių. Rinkinių komponentų sumos paskirstomos tiksliai, užsakymo nuolaida rodoma atskirai.
 
 ## Atkuriamos patikros
 

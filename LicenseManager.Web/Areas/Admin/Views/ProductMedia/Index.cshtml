@@ -1,0 +1,22 @@
+@model LicenseManager.Web.Services.MediaForm
+@{ViewData["Title"]="Product media";}
+<a href="/admin/products/@Model.Product.Id/edit">Back to product</a><h1>Product media</h1><p>@Model.Product.Name</p>
+<section class="surface"><h2>Cover image</h2><img class="media-thumb" src="@Model.Product.CoverPath" alt="Current cover" data-media-fallback /><p>JPEG, PNG or WebP · up to 10 MB. Draft uploads stay private until published.</p>
+@if(!Model.Items.Any(x=>x.IsCover && x.IsPublished) && Model.Product.CoverPath!="/images/product-cover.svg"){
+<form method="post" action="/admin/products/@Model.Product.Id/media/default-cover">@Html.AntiForgeryToken()<input name="revision" value="@Model.Product.MediaRevision" type="hidden" /><button class="btn btn-outline-secondary">Restore default cover</button></form>
+}</section>
+<section class="surface mt-3"><h2>@(Model.Id.HasValue?"Edit media":"Add cover or preview")</h2>
+<form method="post" enctype="multipart/form-data" data-media-upload action="/admin/products/@Model.Product.Id/media">
+@Html.AntiForgeryToken()<div asp-validation-summary="All" class="text-danger" role="alert"></div><input asp-for="Revision" type="hidden" /><input asp-for="Id" type="hidden" />
+<label asp-for="Cover">Media purpose</label><select asp-for="Cover" class="form-select"><option value="false">Product preview gallery</option><option value="true">Cover image</option></select>
+<label asp-for="File">@(Model.Id.HasValue?"Replacement file (optional)":"Media file (required)")</label><input asp-for="File" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" class="form-control" data-local-media />
+<p class="help-label">Images: 10 MB · GIFs: 20 MB · MP4/WebM: 100 MB · Up to 10 gallery items. Images require alternative text.</p><div data-local-preview></div>
+<div class="row g-3"><div class="col-md-6"><label asp-for="Title">Title</label><input asp-for="Title" class="form-control" /><span asp-validation-for="Title" class="text-danger"></span></div><div class="col-md-6"><label asp-for="AltText">Alternative text (images)</label><input asp-for="AltText" class="form-control" /></div></div>
+<label asp-for="Caption">Caption (optional)</label><textarea asp-for="Caption" class="form-control"></textarea>
+<label class="mt-3"><input asp-for="Published" /> Publish for customers</label><p class="help-label">Published media appears only while the product is available. Publishing a cover replaces the current cover.</p>
+<div class="action-row"><button class="btn btn-primary">Save media</button><a href="/admin/products/@Model.Product.Id/media">Cancel</a></div><progress max="100" value="0" hidden aria-label="Upload progress"></progress><p role="status" data-upload-status></p></form></section>
+<section class="mt-4"><h2>Media items</h2>
+@if(Model.Items.Count==0){<p class="empty-state">No uploaded media yet.</p>}
+<div class="media-admin-grid">@foreach(var item in Model.Items){<article class="surface"><img src="/admin/product-media/@item.Id/poster" class="media-thumb" alt="@item.AltText" data-media-fallback /><h3>@item.Title</h3><span class="status-badge">@(item.IsPublished?"Published":"Draft · admin only")</span><p>@(item.IsCover?"Cover image":"Product preview") · @item.ContentType</p><p>@item.Caption</p><div class="action-row"><a href="/admin/products/@Model.Product.Id/media?edit=@item.Id">Edit / publish</a><a href="/admin/product-media/@item.Id/preview" target="_blank" rel="noopener">Preview file</a></div>
+@if(!item.IsCover){<div class="action-row">@foreach(bool up in new[]{true,false}){<form method="post" action="/admin/products/@Model.Product.Id/media/@item.Id/move">@Html.AntiForgeryToken()<input type="hidden" name="revision" value="@Model.Product.MediaRevision" /><input type="hidden" name="up" value="@up.ToString().ToLowerInvariant()" /><button class="btn btn-sm btn-outline-secondary" aria-label="Move @item.Title @(up?"up":"down")">Move @(up?"up":"down")</button></form>}</div>}
+<form method="post" action="/admin/products/@Model.Product.Id/media/@item.Id/remove" data-confirm="Remove this media item?">@Html.AntiForgeryToken()<input type="hidden" name="revision" value="@Model.Product.MediaRevision" /><button class="btn btn-outline-danger">Remove @(item.IsCover?"cover":"preview")</button></form></article>}</div></section>

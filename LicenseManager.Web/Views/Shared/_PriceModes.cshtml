@@ -1,0 +1,13 @@
+@model List<CurrencyPriceInput>
+@inject LicenseManager.Web.Services.CurrencyCatalog Currencies
+@{var rate=Currencies.HasCurrentRates?Currencies.RateSet:null;}
+<div class="row g-3" data-price-editor data-usd="@rate?.UsdPerEur.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-gbp="@rate?.GbpPerEur.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+@for(int i=0;i<Model.Count;i++){
+var input=Model[i];var mode=Currencies.Mode(input);
+<div class="col-md-4" data-price-row data-code="@input.Currency"><input type="hidden" name="Prices[@i].Currency" value="@input.Currency" />
+<label for="priceMode@(i)">@input.Currency pricing</label><select id="priceMode@(i)" name="Prices[@i].Mode" class="form-select" data-price-mode>
+@if(input.Currency!="EUR"){<option value="Automatic" selected="@(mode==PriceMode.Automatic)">Automatic conversion</option>}
+<option value="Manual" selected="@(mode==PriceMode.Manual)">@(input.Currency=="EUR"?"EUR base price":"Manual price")</option><option value="Unavailable" selected="@(mode==PriceMode.Unavailable)">Unavailable</option></select>
+<div data-manual-price><label for="priceAmount@(i)">@input.Currency amount</label><input id="priceAmount@(i)" name="Prices[@i].Amount" value="@input.Amount" type="number" min="0" max="1000000000" step="0.01" class="form-control" data-price-amount /></div>
+<p data-auto-preview class="help-label"></p><small data-rate-date>Rate date: @(rate?.EffectiveDateUtc.ToString("yyyy-MM-dd")??"Not available") (ECB)</small></div>
+}</div>

@@ -9,6 +9,7 @@ internal sealed class PurchaseDatabase : IAsyncDisposable
 {
     private readonly string path = Path.Combine(Path.GetTempPath(), $"license-purchase-{Guid.NewGuid():N}.db");
     public string StoragePath => path + "-files";
+    public string MediaPath => path+"-media";
     public string ConnectionString => new SqliteConnectionStringBuilder
     {
         DataSource = path, Pooling = false, DefaultTimeout = 2
@@ -45,6 +46,7 @@ internal sealed class PurchaseDatabase : IAsyncDisposable
             foreach (string file in Directory.GetFiles(StoragePath)) File.Delete(file);
             Directory.Delete(StoragePath);
         }
+        if(Directory.Exists(MediaPath)){foreach(string file in Directory.GetFiles(MediaPath))File.Delete(file);Directory.Delete(MediaPath);}
         return ValueTask.CompletedTask;
     }
 }

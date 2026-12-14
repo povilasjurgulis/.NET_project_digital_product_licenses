@@ -63,14 +63,14 @@ public class ReportService(AppDbContext db, TimeProvider clock)
     public static byte[] Csv(ReportPage report)
     {
         var csv=new StringBuilder("Section,Currency,ProductId,Label,Count,SubtotalMinor,DiscountMinor,TotalMinor,Precision\r\n");
-        foreach(var row in report.Revenue) Row(csv,"Revenue",row.Currency,"","Simulated paid "+row.Kind.ToLowerInvariant(),row.Orders,row.SubtotalMinor,row.DiscountMinor,row.TotalMinor,2);
+        foreach(var row in report.Revenue) Row(csv,"Revenue",row.Currency,"",row.Kind=="Renewal"?"License renewals":"Product purchases",row.Orders,row.SubtotalMinor,row.DiscountMinor,row.TotalMinor,2);
         foreach(var row in report.Popular) Row(csv,"Popular products",row.Currency,row.ProductId,row.ProductName,row.Units,row.GrossMinor,"","",2);
         foreach(var row in report.Denials) Row(csv,"Denials","","",row.Reason,row.Count,"","","","");
         Row(csv,"Metrics","","","Orders",report.Orders,"","","","");
         Row(csv,"Metrics","","","Active licenses",report.ActiveLicenses,"","","","");
         Row(csv,"Metrics","","","Suspended licenses",report.SuspendedLicenses,"","","","");
         Row(csv,"Metrics","","","Expired licenses",report.ExpiredLicenses,"","","","");
-        Row(csv,"Metrics","","","Transfer starts",report.TransferStarts,"","","","");
+        Row(csv,"Metrics","","","Download attempts",report.TransferStarts,"","","","");
         Row(csv,"Metrics","","","Denied requests",report.Rejections,"","","","");
         Row(csv,"Metrics","","","Open support",report.OpenSupport,"","","","");
         return new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray();

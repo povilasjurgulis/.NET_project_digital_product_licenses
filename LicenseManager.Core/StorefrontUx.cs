@@ -1,6 +1,7 @@
 // EUR remains in the existing Products.Price column, so there is no second EUR source.
-public class ProductPrice
+public class ProductPrice : ICurrencyPrice
 {
+    public PriceMode Mode { get; set; }
     public int ProductId { get; set; }
     public string Currency { get; set; } = "";
     public long AmountMinor { get; set; }

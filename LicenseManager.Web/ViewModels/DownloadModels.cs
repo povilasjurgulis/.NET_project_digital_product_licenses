@@ -32,7 +32,7 @@ public static class DownloadMessages
 {
     public static string Describe(DownloadResult result) => result switch
     {
-        DownloadResult.TransferStarted=>"Transfer started",
+        DownloadResult.TransferStarted=>"Download started",
         DownloadResult.Suspended=>"License suspended.",
         DownloadResult.Expired=>"License expired.",
         DownloadResult.LimitReached=>"Download limit reached.",

@@ -37,6 +37,13 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<ProductMedia>().HasOne(x=>x.Product).WithMany().HasForeignKey(x=>x.ProductId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ProductMedia>().HasIndex(x=>new{x.ProductId,x.IsCover,x.DisplayOrder});
+        modelBuilder.Entity<Product>().Property(x=>x.MediaRevision).IsConcurrencyToken();
+        modelBuilder.Entity<ExchangeRateSet>().HasKey(x=>x.Id);
+        modelBuilder.Entity<ExchangeRateRefresh>().HasKey(x=>x.Id);
+        modelBuilder.Entity<CurrencyPreference>().HasKey(x=>x.ClientId);
+        modelBuilder.Entity<CurrencyPreference>().HasOne<IdentityUser>().WithMany().HasForeignKey(x=>x.ClientId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<ApiKey>().HasIndex(x => x.ReplacesKeyId).IsUnique();
         modelBuilder.Entity<ApiKey>().HasOne<ApiKey>().WithMany().HasForeignKey(x => x.ReplacesKeyId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<GrantImportBatch>().HasKey(x => x.Id);
@@ -148,7 +155,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
         modelBuilder.Entity<Product>().HasOne(x => x.Category).WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<Product>().Property(x => x.CategoryId).HasDefaultValue(1);
         modelBuilder.Entity<Product>().Property(x => x.Kind).HasDefaultValue("Presetai");
-        modelBuilder.Entity<Product>().Property(x => x.Compatibility).HasDefaultValue("After Effects");
+        modelBuilder.Entity<Product>().Property(x => x.Compatibility).HasDefaultValue("");
         modelBuilder.Entity<Product>().Property(x => x.CoverPath).HasDefaultValue("/images/product-cover.svg");
         modelBuilder.Entity<AuditEntry>().HasIndex(x => x.CreatedAtUtc);
         modelBuilder.Entity<AuditEntry>().HasIndex(x => new { x.EntityType, x.EntityId });
@@ -207,9 +214,9 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
             .IsUnique();
 
         modelBuilder.Entity<Product>().HasData(
-            new Product(1, "Shake Presets", 47m),
-            new Product(2, "Viral Transitions", 57m),
-            new Product(3, "Impact Presets", 57m)
+            new Product(1, "Shake Presets", 47m){Compatibility="After Effects"},
+            new Product(2, "Viral Transitions", 57m){Compatibility="After Effects"},
+            new Product(3, "Impact Presets", 57m){Compatibility="After Effects"}
         );
     }
 }

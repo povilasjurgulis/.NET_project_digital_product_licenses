@@ -10,8 +10,9 @@ public class RenewalOffer
     public string Revision { get; set; } = Guid.NewGuid().ToString("N");
     public List<RenewalPrice> Prices { get; set; } = [];
 }
-public class RenewalPrice
+public class RenewalPrice : ICurrencyPrice
 {
+    public PriceMode Mode { get; set; }
     public int RenewalOfferId { get; set; }
     public string Currency { get; set; } = "";
     public long AmountMinor { get; set; }
@@ -19,6 +20,7 @@ public class RenewalPrice
 // Accepted terms belong to the unpaid renewal order, not the current editable offer.
 public class RenewalPurchase
 {
+    public string? PriceProvenance { get; set; }
     public int OrderId { get; set; }
     public Order Order { get; set; } = null!;
     public int LicenseId { get; set; }

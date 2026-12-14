@@ -1,13 +1,13 @@
 @model AdminLicenseDetailsViewModel
 @{ ViewData["Title"]="License details"; var l=Model.License; }
 <h1>License #@l.LicenseId</h1><p>@l.OrderItem.Product.Name · customer @l.OrderItem.Order.ClientId · @(l.OrderItem.Order.Origin==OrderOrigin.AdminGrant?"Admin grant":"Purchase")</p>
-<p>Plan: @l.PlanName · @(l.IsActive?"Active":"Suspended") · counter @l.DownloadCount / @l.DownloadLimit</p>
+<p>Plan: @l.PlanName · @(l.IsActive?"Active":"Suspended") · Downloads used: @l.DownloadCount / @l.DownloadLimit <partial name="_DownloadInfo" /></p>
 <p>Expires @(l.ExpiresAtUtc?.ToString("dd MMM yyyy, HH:mm") ?? "no expiry") UTC</p>
-<p>Counter resets preserve the license key and history.</p>
+<p>Changes below apply only to this license. Product plans and other licenses are unchanged.</p>
 <form method="post" asp-antiforgery="true" class="surface" data-confirm="Apply this license change? It will be recorded in the audit log.">
 <label for="reason">Reason</label><textarea id="reason" name="Reason" required maxlength="500" class="form-control"></textarea>
 <div class="d-flex flex-wrap gap-2 my-3"><button asp-action="Suspend" asp-route-id="@l.LicenseId" class="btn btn-outline-danger">Suspend</button><button asp-action="Activate" asp-route-id="@l.LicenseId" class="btn btn-outline-primary">Activate</button><button asp-action="Reset" asp-route-id="@l.LicenseId" class="btn btn-outline-secondary">Reset counter</button></div>
-<label for="limit">New download limit</label><input id="limit" name="DownloadLimit" value="@l.DownloadLimit" type="number" min="0" max="1000000" class="form-control" /><button asp-action="Limit" asp-route-id="@l.LicenseId" class="btn btn-outline-primary">Update limit</button>
+<label for="limit">Download limit for this license</label><input id="limit" name="DownloadLimit" value="@l.DownloadLimit" type="number" min="0" max="1000000" class="form-control" /><button asp-action="Limit" asp-route-id="@l.LicenseId" class="btn btn-outline-primary">Update limit</button>
 <label for="expiry">Expiry (UTC, leave blank for no expiry)</label><input id="expiry" name="ExpiresAtUtc" value="@l.ExpiresAtUtc?.ToString("yyyy-MM-ddTHH:mm")" type="datetime-local" class="form-control" /><button asp-action="Expiry" asp-route-id="@l.LicenseId" class="btn btn-outline-primary">Update expiry</button>
 </form>
 <h2>Activity</h2>

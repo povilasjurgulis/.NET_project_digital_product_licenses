@@ -102,7 +102,7 @@ public class RenewalTests
         await using var database=await PurchaseDatabase.CreateAsync();await using(var db=database.Open())await Seed(db,TimeProvider.System);
         await using var factory=new PurchaseWebFactory(database);using var owner=await factory.SignedIn("client-a");using var other=await factory.SignedIn("client-b");
         Assert.Equal(HttpStatusCode.NotFound,(await other.GetAsync("/licenses/1/renew")).StatusCode);
-        string checkout=await owner.GetStringAsync("/licenses/1/renew/1");Assert.Contains("10.01 EUR",checkout);Assert.Contains("Create unpaid renewal order",checkout);
+        string checkout=await owner.GetStringAsync("/licenses/1/renew/1");Assert.Contains("10.01 EUR",checkout);Assert.Contains("Place order",checkout);
         Assert.Equal(HttpStatusCode.BadRequest,(await owner.PostAsync("/licenses/1/renew",new FormUrlEncodedContent([]))).StatusCode);
         var created=await Post(owner,"/licenses/1/renew",checkout);Assert.Equal(HttpStatusCode.Redirect,created.StatusCode);
         string details=await owner.GetStringAsync(created.Headers.Location!);Assert.Contains("/renewals/orders/2/pay",details);Assert.Contains("10.01 EUR",details);

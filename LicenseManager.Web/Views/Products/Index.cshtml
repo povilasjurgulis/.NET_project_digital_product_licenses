@@ -11,14 +11,14 @@
 {
 decimal? price=Currencies.Price(product,currency);
 <article class="card product-card">
-<a asp-action="Details" asp-route-id="@product.Id" aria-label="@product.Name"><div class="product-cover"><img src="@product.CoverPath" alt="" /></div></a>
+<a asp-action="Details" asp-route-id="@product.Id" aria-label="@product.Name"><div class="product-cover"><img src="@product.CoverPath" data-media-fallback alt="" /></div></a>
 <p class="eyebrow mt-3">@UiLabels.Category(product.Category) · @UiLabels.Kind(product.Kind)</p>
 <h2><a asp-action="Details" asp-route-id="@product.Id">@product.Name</a></h2>
-<p>@product.Compatibility</p>
-<p class="form-text">Plugins: @(string.IsNullOrEmpty(product.RequiredPlugins) ? "None required" : product.RequiredPlugins)</p>
+@if(!string.IsNullOrWhiteSpace(product.Compatibility)){<p>@product.Compatibility</p>}
+@if(!string.IsNullOrWhiteSpace(product.RequiredPlugins)){<p class="form-text">Additional requirements: @product.RequiredPlugins</p>}
 @if(price.HasValue){<div class="d-flex justify-content-between align-items-center gap-2"><strong>@price.Value.ToString("N2") @currency</strong><a asp-controller="Orders" asp-action="Checkout" asp-route-productId="@product.Id" class="btn btn-outline-primary">Buy now</a></div>
 <form asp-controller="Cart" asp-action="Add" method="post"><input type="hidden" name="productId" value="@product.Id" /><input type="hidden" name="returnUrl" value="@(Context.Request.Path+Context.Request.QueryString)" /><button class="btn btn-primary">Add to cart</button></form>}
-else{var alternatives=Currencies.Supported.Where(x=>Currencies.Price(product,x).HasValue).ToList();<p class="availability-reason">Unavailable in @currency.</p><small>@(alternatives.Count>0?$"Available in {string.Join(", ",alternatives)}. Choose another store currency.":"No prices configured yet.")</small>}
+else{var alternatives=Currencies.Supported.Where(x=>Currencies.Price(product,x).HasValue).ToList();<p class="availability-reason">@Currencies.Resolve(product,currency).Reason</p><small>@(alternatives.Count>0?$"Available in {string.Join(", ",alternatives)}. Choose another store currency.":"No prices configured yet.")</small>}
 </article>
 }
 </div><partial name="_CatalogPagination" model="Model" />

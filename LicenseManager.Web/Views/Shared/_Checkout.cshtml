@@ -4,12 +4,12 @@
 <div class="checkout-grid">
 <section class="surface"><h2>Your products</h2>
 @foreach(var line in Model.Quote.Lines) {
-<article class="checkout-line"><div><h3>@line.Product.Name</h3>@if(line.Bundle is not null){<span class="badge text-bg-secondary">@line.Bundle.Name</span>}<p class="help-label">@UiLabels.Plan(line.Product.DefaultLicensePlan.Name) · @line.Product.DefaultLicensePlan.DownloadLimit transfer starts · @(line.Product.DefaultLicensePlan.ValidityDays.HasValue?$"{line.Product.DefaultLicensePlan.ValidityDays} days from issue":"No expiry")</p></div><strong>@line.Price.ToString("N2") @Model.Quote.Currency</strong></article>
+<article class="checkout-line"><div><h3>@line.Product.Name</h3>@if(line.Bundle is not null){<span class="badge text-bg-secondary">@line.Bundle.Name</span>}<p class="help-label">@UiLabels.Plan(line.Product.DefaultLicensePlan.Name) · @line.Product.DefaultLicensePlan.DownloadLimit download attempts · @(line.Product.DefaultLicensePlan.ValidityDays.HasValue?$"{line.Product.DefaultLicensePlan.ValidityDays} days from issue":"No expiry")</p></div><strong>@line.Price.ToString("N2") @Model.Quote.Currency</strong></article>
 }
 </section>
-<section class="surface order-summary"><h2>Order summary</h2><partial name="_PriceSummary" model="Model.Quote" /><partial name="_PaymentNotice" />
-<p class="help-label">Create an unpaid order, then complete the simulated payment.</p>
+<section class="surface order-summary"><h2>Order summary</h2><partial name="_PriceSummary" model="Model.Quote" />
+<p class="help-label">Place an unpaid order, then confirm your purchase on the next page.</p>
 <form asp-controller="@(Model.ProductId.HasValue?"Orders":"Cart")" asp-action="Create" method="post" data-prevent-repeat>
 @if(Model.ProductId.HasValue){<input type="hidden" name="productId" value="@Model.ProductId" />}
 <input type="hidden" name="checkoutKey" value="@Model.CheckoutKey" /><input type="hidden" name="reviewToken" value="@Model.ReviewToken" />
-<button class="btn btn-primary w-100">Create unpaid order</button></form></section></div>
+<button class="btn btn-primary w-100">Place order</button></form></section></div>

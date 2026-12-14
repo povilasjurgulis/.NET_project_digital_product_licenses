@@ -5,16 +5,21 @@ using Microsoft.AspNetCore.Mvc;
 namespace LicenseManager.Web.Controllers;
 
 [AutoValidateAntiforgeryToken]
-public class CurrencyController(CurrencyCatalog currencies,CartService cart):Controller
+public class CurrencyController(CurrencyCatalog currencies,CartService cart,AppDbContext db):Controller
 {
     [HttpPost("currency")]
     public async Task<IActionResult> Select(string currency,string? returnUrl)
     {
         try
         {
-            currencies.Validate(currency);
             string? client=User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if(client is not null)await cart.SwitchCurrencyAsync(client,currency);
+            if(currency=="auto"){
+                if(client is not null){var pref=await db.Set<CurrencyPreference>().FindAsync(client);if(pref is null){pref=new(){ClientId=client};db.Add(pref);}pref.Currency=null;await db.SaveChangesAsync();}
+                Response.Cookies.Delete("cv-currency");
+                return LocalRedirect(returnUrl is not null && Url.IsLocalUrl(returnUrl)?returnUrl:"/Products");
+            }
+            currencies.Validate(currency);
+            if(client is not null)await cart.SwitchCurrencyAsync(client,currency,remember:true);
             Response.Cookies.Append("cv-currency",currency,new CookieOptions{HttpOnly=true,Secure=Request.IsHttps,SameSite=SameSiteMode.Lax,MaxAge=TimeSpan.FromDays(365),IsEssential=true});
         }
         catch(BusinessException ex){TempData["Message"]=ex.Message;}

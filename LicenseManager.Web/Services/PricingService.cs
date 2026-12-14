@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LicenseManager.Web.Services;
 
-public record PriceLine(Product Product, decimal Price, int? CartItemId, BundleLineSnapshot? Bundle=null);
+public record PriceLine(Product Product, decimal Price, int? CartItemId, BundleLineSnapshot? Bundle=null,string? PriceProvenance=null);
 public record PriceQuote(List<PriceLine> Lines, decimal Discount = 0, string? CouponCode = null, string? CouponSnapshot = null,
     string Currency = "EUR", string? CouponError = null)
 {
@@ -21,6 +21,7 @@ public class PricingService(AppDbContext db, TimeProvider? clock = null, Currenc
     private CurrencyCatalog Currencies => currencies ?? CurrencyCatalog.Default;
     public async Task<PriceQuote> QuoteAsync(string client, int? productId = null, string? currency = null, string? couponOverride = null, bool allowInvalidCoupon = false)
     {
+        await Currencies.LoadAsync();
         currency = Currencies.Validate(currency ?? await db.CartStates.Where(x=>x.ClientId==client).Select(x=>x.Currency).SingleOrDefaultAsync() ?? "EUR");
         var products = db.Products.AsNoTracking().Include(x=>x.CurrencyPrices).Include(x => x.Category).Include(x => x.DefaultLicensePlan);
         var source = productId.HasValue
@@ -35,10 +36,11 @@ public class PricingService(AppDbContext db, TimeProvider? clock = null, Currenc
         var lines = new List<PriceLine>();
         foreach(var entry in source)
         {
-            decimal price = Currencies.Price(entry.Product,currency) ?? throw new BusinessException($"{entry.Product.Name} has no {currency} price. Choose another currency or remove it from your cart.");
-            lines.Add(new(entry.Product,price,entry.Id));
+            var resolved=Currencies.Resolve(entry.Product,currency);
+            decimal price = resolved.AmountMinor is long amount?Money.Euros(amount):throw new BusinessException($"{entry.Product.Name}: {resolved.Reason} Choose another currency or remove it from your cart.");
+            lines.Add(new(entry.Product,price,entry.Id,PriceProvenance:resolved.Provenance));
         }
-        foreach(var bundle in bundles)lines.AddRange(BundleService.Expand(bundle,currency));
+        foreach(var bundle in bundles)lines.AddRange(BundleService.Expand(bundle,currency,Currencies.Resolve(bundle.Bundle.Prices,currency)));
         if(lines.Count>100)throw new BusinessException("Your cart holds up to 100 included products.");
         if(lines.Select(x=>x.Product.Id).Distinct().Count()!=lines.Count)throw new BusinessException("Your cart contains overlapping products. Remove an overlapping bundle or product before checkout.");
         string? code = couponOverride ?? (productId.HasValue ? null : await db.CartStates.Where(x => x.ClientId == client).Select(x => x.CouponCode).SingleOrDefaultAsync());

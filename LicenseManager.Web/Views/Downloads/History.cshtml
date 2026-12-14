@@ -1,6 +1,6 @@
 @model DownloadHistoryViewModel
 @{ ViewData["Title"]="Download History"; if(Model.IsAdmin) Layout="/Views/Shared/_AdminLayout.cshtml"; }
-<h1>Download History</h1><p>Times are UTC. Downloads count transfer starts.</p>
+<h1>Download History</h1><p class="help-label">Download attempts · UTC times</p><partial name="_DownloadInfo" />
 <form method="get" class="compact-filters">
 <div><label for="q">Product</label><input id="q" name="q" value="@Model.Query.Q" maxlength="100" class="form-control" /></div>
 <div><label for="licenseId">Product license</label><select id="licenseId" name="licenseId" class="form-select"><option value="">All licenses</option>@foreach(var l in Model.Licenses){<option value="@l.Value" selected="@(l.Value==Model.Query.LicenseId?.ToString())">@l.Label</option>}</select></div>

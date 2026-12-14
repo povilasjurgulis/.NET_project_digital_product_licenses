@@ -9,7 +9,7 @@ using LicenseManager.Web.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options=>options.Filters.Add<PricingContextFilter>());
 
 // Sukuriame kelią iki duomenų bazės failo (SQLite duomenų bazės failas licensemanager.db).
 string databasePath = builder.Configuration["Database:Path"] ?? Path.Combine(
@@ -39,6 +39,9 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<AuditReader>();
 builder.Services.AddScoped<ProductAdminService>();
+builder.Services.Configure<PublicMediaOptions>(builder.Configuration.GetSection("PublicMedia"));
+builder.Services.AddScoped<PublicMediaStorage>();
+builder.Services.AddScoped<ProductMediaService>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.Configure<FileStorageOptions>(builder.Configuration.GetSection("FileStorage"));
@@ -49,7 +52,12 @@ builder.Services.AddScoped<LicenseAdminService>();
 builder.Services.AddScoped<DownloadService>();
 builder.Services.AddScoped<LibraryService>();
 builder.Services.Configure<CurrencyOptions>(builder.Configuration.GetSection("Currencies"));
-builder.Services.AddSingleton<CurrencyCatalog>();
+builder.Services.AddScoped<CurrencyCatalog>();
+builder.Services.AddScoped<PricingContextFilter>();
+builder.Services.Configure<ExchangeRateOptions>(builder.Configuration.GetSection("ExchangeRates"));
+builder.Services.AddHttpClient<FrankfurterClient>(http=>http.Timeout=TimeSpan.FromSeconds(15));
+builder.Services.AddScoped<ExchangeRateService>();
+builder.Services.AddHostedService<ExchangeRateWorker>();
 builder.Services.AddScoped<CurrencySelection>();
 builder.Services.AddScoped<CheckoutReviewService>();
 builder.Services.AddScoped<PricingService>();
@@ -64,7 +72,7 @@ builder.Services.AddScoped<AdminActivityService>();
 builder.Services.ConfigureApplicationCookie(options => options.Events.OnValidatePrincipal = AccountAccess.ValidateCookieAsync);
 long uploadLimit = Math.Clamp(builder.Configuration.GetValue<long?>("FileStorage:MaxUploadBytes") ?? 100L * 1024 * 1024, 4, 100L * 1024 * 1024);
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options => options.MultipartBodyLengthLimit = uploadLimit + 1024 * 1024);
-builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = uploadLimit + 1024 * 1024);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 101L * 1024 * 1024);
 
 builder.Services.AddScoped<ApiKeyService>();
 builder.Services.AddScoped<IntegrationService>();

@@ -4,7 +4,7 @@
 <div class="page-heading"><div><p class="eyebrow">License details</p><h1>@license.ProductName</h1></div>
 <span class="status-badge">@license.Download.Status</span></div>
 <section class="surface license-summary">
-<div><span class="help-label">Remaining downloads</span><strong class="counter-value">@license.Download.Remaining</strong><small>Counts transfer starts.</small></div>
+<div><span class="help-label">Remaining downloads</span><strong class="counter-value">@license.Download.Remaining</strong><partial name="_DownloadInfo" /></div>
 <div><span class="help-label">Plan</span><strong>@UiLabels.Plan(license.PlanName)</strong></div>
 <div><span class="help-label">Expires (UTC)</span><strong>@(license.ExpiresAtUtc?.ToString("dd MMM yyyy, HH:mm") ?? "No expiry")</strong></div>
 <div><form asp-controller="Downloads" asp-action="Issue" asp-route-id="@license.LicenseId" method="post"><button class="btn btn-primary" disabled="@(!license.Download.CanDownload)">Download ZIP</button></form></div>

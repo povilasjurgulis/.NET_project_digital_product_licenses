@@ -3,6 +3,7 @@ using System.Dynamic;
 
 public class OrderItem
 {
+    public string? PriceProvenance { get; set; }
     public int OrderItemId { get; private set; }
     public decimal PriceAtTheTime { get; private set; }
     public int ProductId { get; private set; }

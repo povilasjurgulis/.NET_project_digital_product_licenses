@@ -17,6 +17,7 @@ public class RenewalService(AppDbContext db, CurrencyCatalog currencies, Account
     public Task<License?> LicenseAsync(string owner, int id) => Owned(owner).AsNoTracking().SingleOrDefaultAsync(x => x.LicenseId == id);
     public async Task<RenewalOffersPage> OffersAsync(string owner, int licenseId, string currency, SearchQuery query)
     {
+        await currencies.LoadAsync();
         var license = await LicenseAsync(owner, licenseId) ?? throw new BusinessException("License unavailable.");
         if (!await accounts.IsActiveAsync(owner) || !license.IsActive) return new([],query,false,licenseId,currency,"Suspended or unavailable licenses cannot be renewed.");
         if (license.OrderItem.LicensePlanIdSnapshot is null)
@@ -25,18 +26,19 @@ public class RenewalService(AppDbContext db, CurrencyCatalog currencies, Account
             .Where(x => !x.IsArchived && x.LicensePlanId == license.OrderItem.LicensePlanIdSnapshot && x.Prices.Any(p=>p.Currency==currency));
         if (!string.IsNullOrWhiteSpace(query.Q)) rows=rows.Where(x=>x.Name.Contains(query.Q));
         var offers=await rows.OrderBy(x=>x.Id).Skip((query.Page-1)*query.PageSize).Take(query.PageSize+1).ToListAsync();
-        var result = new List<RenewalPreview>();
+        var result = new List<RenewalPreview>();string? unavailableReason=null;
         foreach (var offer in offers.Take(query.PageSize))
         {
             if (!offer.Prices.Any(x => x.Currency == currency)) continue;
             try { result.Add(Preview(license, offer, currency)); }
-            catch (BusinessException) { /* An offer without a usable benefit is not eligible for this license. */ }
+            catch (BusinessException ex) { unavailableReason??=ex.Message; }
         }
-        return new(result,query,offers.Count>query.PageSize,licenseId,currency,null);
+        return new(result,query,offers.Count>query.PageSize,licenseId,currency,result.Count==0?unavailableReason:null);
     }
     public async Task<RenewalPreview> QuoteAsync(string owner, int licenseId, int offerId, string currency)
     {
         if (!await accounts.IsActiveAsync(owner)) throw new BusinessException("Your account is unavailable.");
+        await currencies.LoadAsync();
         var license = await LicenseAsync(owner, licenseId) ?? throw new BusinessException("License unavailable.");
         var offer = await db.Set<RenewalOffer>().AsNoTracking().Include(x => x.Prices)
             .SingleOrDefaultAsync(x => x.Id == offerId && !x.IsArchived) ?? throw new BusinessException("Renewal offer unavailable.");
@@ -46,12 +48,13 @@ public class RenewalService(AppDbContext db, CurrencyCatalog currencies, Account
     private RenewalPreview Preview(License license, RenewalOffer offer, string currency)
     {
         currencies.Validate(currency);
-        long amount = offer.Prices.SingleOrDefault(x => x.Currency == currency)?.AmountMinor ?? throw new BusinessException($"This offer is unavailable in {currency}.");
+        var resolved=currencies.Resolve(offer.Prices,currency);
+        long amount = resolved.AmountMinor ?? throw new BusinessException($"This offer is unavailable in {currency}. {resolved.Reason}");
         var result = Calculate(license, offer.AdditionalDays, offer.AdditionalDownloads, clock.GetUtcNow().UtcDateTime);
         string fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new {
             license.LicenseId, LicenseRevision=license.Revision, offer.Id, OfferRevision=offer.Revision, offer.Name, offer.AdditionalDays, offer.AdditionalDownloads, currency, amount
         })));
-        return new(license, offer, currency, amount, result.Expiry, result.Limit, fingerprint);
+        return new(license, offer, currency, amount, result.Expiry, result.Limit, fingerprint,resolved.Provenance);
     }
     public static (DateTime? Expiry, int Limit) Calculate(License license, int days, int allowance, DateTime now)
     {
@@ -66,7 +69,7 @@ public class RenewalService(AppDbContext db, CurrencyCatalog currencies, Account
         }
         catch (ArgumentOutOfRangeException) { throw new BusinessException("The resulting expiry is outside the supported date range."); }
         long limit = (long)license.DownloadLimit + allowance;
-        if (limit > 1000000) throw new BusinessException("The resulting allowance exceeds 1,000,000 transfer starts.");
+        if (limit > 1000000) throw new BusinessException("The resulting allowance exceeds 1,000,000 download attempts.");
         if (license.ExpiresAtUtc <= now && (expiry <= now || limit <= license.DownloadCount))
             throw new BusinessException("An expired license needs an offer that restores both valid time and available downloads.");
         return (expiry, (int)limit);
@@ -97,11 +100,12 @@ public class RenewalService(AppDbContext db, CurrencyCatalog currencies, Account
                 throw new BusinessException("This checkout identifier belongs to a different order. Review the renewal again.");
             return existing.OrderId;
         }
+        await currencies.RevalidateQuoteAsync();
         var quote = await QuoteAsync(owner, licenseId, accepted.OfferId, accepted.Currency);
         if (quote.Fingerprint != accepted.Fingerprint) throw new BusinessException("The license, offer or price changed. Review the current terms and confirm again.");
         var order = new Order(owner, OrderOrigin.Renewal) { Currency = quote.Currency, CheckoutKey = accepted.CheckoutKey };
         order.Renewal = new RenewalPurchase {
-            LicenseId = licenseId, OfferId = quote.Offer.Id, OfferName = quote.Offer.Name, OfferRevision = quote.Offer.Revision,
+            PriceProvenance=quote.PriceProvenance, LicenseId = licenseId, OfferId = quote.Offer.Id, OfferName = quote.Offer.Name, OfferRevision = quote.Offer.Revision,
             ProductName = quote.License.OrderItem.ProductName, AmountMinor = quote.AmountMinor,
             AdditionalDays = quote.Offer.AdditionalDays, AdditionalDownloads = quote.Offer.AdditionalDownloads
         };
@@ -138,7 +142,7 @@ public class RenewalService(AppDbContext db, CurrencyCatalog currencies, Account
         license.ChangeExpiry(result.Expiry);
         order.MarkAsPaid(); db.Add(history);
         await ExpiryReminderService.SupersedeAsync(db, license.LicenseId, license.ExpiryVersion, now);
-        audit.Record("License.Renewed", "License", license.LicenseId.ToString(), "Simulated renewal payment",
+        audit.Record("License.Renewed", "License", license.LicenseId.ToString(), "License renewal purchase",
             $"Limit={history.PreviousLimit}; Expiry={history.PreviousExpiryUtc:O}",
             $"Order={orderId}; Limit={result.Limit}; Expiry={result.Expiry:O}; AmountMinor={purchase.AmountMinor}; Currency={order.Currency}", systemActor: owner);
         await notifications.QueueAsync(owner, $"renewal:{orderId}", "License renewed", $"{purchase.ProductName}: your license benefits are ready.", $"/Licenses/Details/{license.LicenseId}");

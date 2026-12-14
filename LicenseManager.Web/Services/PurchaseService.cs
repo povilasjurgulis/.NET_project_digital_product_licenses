@@ -43,6 +43,7 @@ public class PurchaseService : IPurchaseService
             if (existing.Origin != OrderOrigin.Purchase) throw new BusinessException("This checkout identifier belongs to another order type. Review checkout again.");
             return existing.OrderId;
         }
+        await _currencies.RevalidateQuoteAsync();
         PriceQuote quote;
         try { quote = await new PricingService(_context, _clock, _currencies).QuoteAsync(clientId, productId, productId.HasValue ? currency : null); }
         catch (BusinessException) when (productId.HasValue && expectedFingerprint is null) { return null; }
@@ -50,7 +51,7 @@ public class PurchaseService : IPurchaseService
         var order = new Order(clientId) { Currency = quote.Currency, CheckoutKey = key, Discount = quote.Discount, CouponCode = quote.CouponCode, CouponSnapshot = quote.CouponSnapshot };
         foreach (var line in quote.Lines)
         {
-            var item = new OrderItem(line.Product.Id, line.Price) { CartItemId = line.CartItemId, BundleCartItemId=line.Bundle?.CartId, BundleIdSnapshot=line.Bundle?.BundleId, BundleNameSnapshot=line.Bundle?.Name, BundleTotalMinorSnapshot=line.Bundle?.TotalMinor };
+            var item = new OrderItem(line.Product.Id, line.Price) { PriceProvenance=line.PriceProvenance, CartItemId = line.CartItemId, BundleCartItemId=line.Bundle?.CartId, BundleIdSnapshot=line.Bundle?.BundleId, BundleNameSnapshot=line.Bundle?.Name, BundleTotalMinorSnapshot=line.Bundle?.TotalMinor };
             item.Snapshot(line.Product); order.AddItem(item);
         }
         _context.Orders.Add(order);

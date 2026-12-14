@@ -13,7 +13,7 @@ public class BundlesController(BundleService bundles) : AdminController
     public async Task<IActionResult> Create(){var form=new BundleForm();await bundles.FillAsync(form);return View("Form",form);}
     [HttpGet("{id:int}/edit")]
     public async Task<IActionResult> Edit(int id){var b=await bundles.GetAsync(id,true);if(b is null)return NotFound();
-        var f=new BundleForm{Name=b.Name,Description=b.Description,ProductIds=b.Components.Select(x=>x.ProductId).ToArray(),Prices=b.Prices.Select(x=>new CurrencyPriceInput{Currency=x.Currency,Amount=Money.Euros(x.AmountMinor)}).ToList(),Revision=b.Revision};await bundles.FillAsync(f);return View("Form",f);}
+        var f=new BundleForm{Name=b.Name,Description=b.Description,ProductIds=b.Components.Select(x=>x.ProductId).ToArray(),Prices=b.Prices.Select(x=>new CurrencyPriceInput{Currency=x.Currency,Mode=x.Mode,Amount=x.Mode==PriceMode.Manual?Money.Euros(x.AmountMinor):null}).ToList(),Revision=b.Revision};await bundles.FillAsync(f);return View("Form",f);}
     [HttpPost("create")]
     public Task<IActionResult> Create(BundleForm form)=>Save(null,form);
     [HttpPost("{id:int}/edit")]

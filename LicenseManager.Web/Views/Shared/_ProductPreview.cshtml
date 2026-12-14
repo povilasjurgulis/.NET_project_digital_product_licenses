@@ -1,0 +1,10 @@
+@model List<ProductMedia>
+@if(Model.Count>0){
+<section class="product-preview surface mt-4" data-product-gallery aria-label="Product preview"><h2>Product preview</h2>
+<div class="preview-thumbnails" role="tablist" aria-label="Preview items">@for(int i=0;i<Model.Count;i++){var item=Model[i];<button type="button" role="tab" id="previewTab@(item.Id)" aria-controls="previewPanel@(item.Id)" aria-selected="@(i==0?"true":"false")" tabindex="@(i==0?0:-1)" data-gallery-tab><img src="/media/@item.Id/poster" alt="" loading="lazy" data-media-fallback /><span>@item.Title @(item.ContentType.StartsWith("video/")?" · Video":item.ContentType=="image/gif"?" · Animation":"")</span></button>}</div>
+@for(int i=0;i<Model.Count;i++){var item=Model[i];<div id="previewPanel@(item.Id)" role="tabpanel" aria-labelledby="previewTab@(item.Id)" tabindex="0" hidden="@(i!=0)" class="preview-panel">
+@if(item.ContentType.StartsWith("video/")){<video controls playsinline preload="none" poster="/media/@item.Id/poster" aria-label="@item.Title" data-gallery-video data-src="/media/@item.Id"></video>}
+else if(item.ContentType=="image/gif"){<img src="/media/@item.Id/poster" alt="@item.AltText" data-animation-image data-poster="/media/@item.Id/poster" data-media-fallback /><button type="button" class="btn btn-outline-primary" data-animation-src="/media/@item.Id" aria-pressed="false">Play animation</button>}
+else{<img src="/media/@item.Id" alt="@item.AltText" loading="lazy" data-media-fallback />}
+@if(!string.IsNullOrWhiteSpace(item.Caption)){<p>@item.Caption</p>}<p class="media-error help-label" hidden>Preview unavailable. Contact support if you need more information.</p></div>}
+</section>}

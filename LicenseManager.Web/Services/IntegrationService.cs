@@ -15,6 +15,7 @@ public class IntegrationService(AppDbContext db, CatalogService catalog, Currenc
 {
     public async Task<object> CatalogAsync(IntegrationQuery query,string currency)
     {
+        await currencies.LoadAsync();
         currency=currencies.Validate(currency);
         var data=await catalog.ListAsync(new CatalogQuery{Q=query.Q,Page=query.Page,PageSize=query.PageSize});
         return new ApiPage<object>(data.Items.Select(p=>(object)new {p.Id,p.Name,p.Description,

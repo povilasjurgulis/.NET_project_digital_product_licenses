@@ -14,7 +14,7 @@ namespace LicenseManager.Web.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("AdminSeenItem", b =>
                 {
@@ -194,6 +194,9 @@ namespace LicenseManager.Web.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<long>("AmountMinor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Mode")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("ProductBundleId", "Currency");
@@ -379,6 +382,19 @@ namespace LicenseManager.Web.Migrations
                     b.ToTable("CouponRedemption");
                 });
 
+            modelBuilder.Entity("CurrencyPreference", b =>
+                {
+                    b.Property<string>("ClientId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Currency")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ClientId");
+
+                    b.ToTable("CurrencyPreference");
+                });
+
             modelBuilder.Entity("DemoSeedRun", b =>
                 {
                     b.Property<string>("Id")
@@ -469,6 +485,54 @@ namespace LicenseManager.Web.Migrations
                     b.HasIndex("ClientId", "LicenseId", "ExpiresAtUtc");
 
                     b.ToTable("DownloadTickets");
+                });
+
+            modelBuilder.Entity("ExchangeRateRefresh", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("AttemptedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ExchangeRateRefresh");
+                });
+
+            modelBuilder.Entity("ExchangeRateSet", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("EffectiveDateUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("GbpPerEur")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RetrievedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("UsdPerEur")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ExchangeRateSet");
                 });
 
             modelBuilder.Entity("GrantImportBatch", b =>
@@ -1015,6 +1079,9 @@ namespace LicenseManager.Web.Migrations
                     b.Property<long>("PriceAtTheTime")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("PriceProvenance")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("ProductId")
                         .HasColumnType("INTEGER");
 
@@ -1049,7 +1116,7 @@ namespace LicenseManager.Web.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT")
-                        .HasDefaultValue("After Effects");
+                        .HasDefaultValue("");
 
                     b.Property<string>("CoverPath")
                         .IsRequired()
@@ -1079,6 +1146,11 @@ namespace LicenseManager.Web.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT")
                         .HasDefaultValue("Presetai");
+
+                    b.Property<string>("MediaRevision")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1111,6 +1183,7 @@ namespace LicenseManager.Web.Migrations
                             HasEurPrice = true,
                             IsArchived = false,
                             Kind = "Presetai",
+                            MediaRevision = "initial",
                             Name = "Shake Presets",
                             Price = 4700L,
                             RequiredPlugins = ""
@@ -1126,6 +1199,7 @@ namespace LicenseManager.Web.Migrations
                             HasEurPrice = true,
                             IsArchived = false,
                             Kind = "Presetai",
+                            MediaRevision = "initial",
                             Name = "Viral Transitions",
                             Price = 5700L,
                             RequiredPlugins = ""
@@ -1141,6 +1215,7 @@ namespace LicenseManager.Web.Migrations
                             HasEurPrice = true,
                             IsArchived = false,
                             Kind = "Presetai",
+                            MediaRevision = "initial",
                             Name = "Impact Presets",
                             Price = 5700L,
                             RequiredPlugins = ""
@@ -1174,6 +1249,64 @@ namespace LicenseManager.Web.Migrations
                     b.ToTable("ProductBundle");
                 });
 
+            modelBuilder.Entity("ProductMedia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AltText")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Caption")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsCover")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Length")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PosterKey")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId", "IsCover", "DisplayOrder");
+
+                    b.ToTable("ProductMedia");
+                });
+
             modelBuilder.Entity("ProductPrice", b =>
                 {
                     b.Property<int>("ProductId")
@@ -1183,6 +1316,9 @@ namespace LicenseManager.Web.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<long>("AmountMinor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Mode")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("ProductId", "Currency");
@@ -1344,6 +1480,9 @@ namespace LicenseManager.Web.Migrations
                     b.Property<long>("AmountMinor")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("Mode")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("RenewalOfferId", "Currency");
 
                     b.ToTable("RenewalPrice", t =>
@@ -1378,6 +1517,9 @@ namespace LicenseManager.Web.Migrations
 
                     b.Property<string>("OfferRevision")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PriceProvenance")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ProductName")
@@ -1671,6 +1813,15 @@ namespace LicenseManager.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CurrencyPreference", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DownloadAttempt", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
@@ -1868,6 +2019,17 @@ namespace LicenseManager.Web.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("DefaultLicensePlan");
+                });
+
+            modelBuilder.Entity("ProductMedia", b =>
+                {
+                    b.HasOne("Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("ProductPrice", b =>

@@ -1,2 +1,2 @@
 @model OrderPaymentStatus
-<span class="status-badge status-@Model">@(Model switch { OrderPaymentStatus.Pending => "Pending payment", OrderPaymentStatus.Paid => "Paid", OrderPaymentStatus.Cancelled => "Cancelled", _ => "Unknown" })</span>
+<span class="status-badge status-@Model">@(Model==OrderPaymentStatus.Paid?"Confirmed":Model==OrderPaymentStatus.Pending?"Unpaid":Model.ToString())</span>

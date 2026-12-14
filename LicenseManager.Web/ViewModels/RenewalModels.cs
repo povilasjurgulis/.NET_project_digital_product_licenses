@@ -16,7 +16,7 @@ public class RenewalOfferForm
 }
 public record RenewalOfferList(List<RenewalOffer> Items, SearchQuery Query, bool HasNext);
 public record RenewalPreview(License License, RenewalOffer Offer, string Currency, long AmountMinor,
-    DateTime? ResultingExpiryUtc, int ResultingLimit, string Fingerprint);
+    DateTime? ResultingExpiryUtc, int ResultingLimit, string Fingerprint,string? PriceProvenance=null);
 public record RenewalCheckoutPage(RenewalPreview Preview, string ReviewToken);
 public class RenewalHistoryQuery : SearchQuery
 {

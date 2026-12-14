@@ -14,8 +14,9 @@ public class BundleComponent
     public int ProductId {get;set;}
     public Product Product {get;set;}=null!;
 }
-public class BundlePrice
+public class BundlePrice : ICurrencyPrice
 {
+    public PriceMode Mode { get; set; }
     public int ProductBundleId {get;set;}
     public string Currency {get;set;}="";
     public long AmountMinor {get;set;}

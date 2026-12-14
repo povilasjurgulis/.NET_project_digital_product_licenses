@@ -3,7 +3,7 @@
 <a asp-action="Index" class="back-link">Back to Support</a><h1>@ViewData["Title"]</h1>
 <form asp-action="Create" method="post" class="surface checkout-panel"><div asp-validation-summary="All" class="text-danger" role="alert"></div>
 @if(reset){
-<h2>@license?.ProductName</h2><p>@UiLabels.Plan(license?.PlanName??"") · License #@Model.LicenseId · @license?.DownloadCount / @license?.DownloadLimit transfer starts</p>
+<h2>@license?.ProductName</h2><p>@UiLabels.Plan(license?.PlanName??"") · License #@Model.LicenseId · @license?.DownloadCount / @license?.DownloadLimit download attempts</p>
 <input asp-for="Kind" type="hidden" /><input asp-for="LicenseId" type="hidden" /><input asp-for="Subject" type="hidden" />
 <label asp-for="Text">Why do you need another download?</label><textarea asp-for="Text" class="form-control" maxlength="2000" rows="3" required placeholder="Briefly describe what happened."></textarea><span asp-validation-for="Text" class="text-danger"></span>
 <button class="btn btn-primary">Request download reset</button>

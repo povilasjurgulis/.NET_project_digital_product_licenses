@@ -36,7 +36,7 @@ public class RenewalsController(RenewalService renewals, CurrencySelection curre
     {
         try {
             var result=await renewals.PayAsync(Owner,id); if(result==PurchaseOutcome.NotFound)return NotFound();
-            TempData["PurchaseMessage"]=result==PurchaseOutcome.Paid?"Payment simulated. Renewal applied.":result==PurchaseOutcome.AlreadyPaid?"This renewal is already paid. Benefits were applied once.":result==PurchaseOutcome.Retry?"The database is busy. Check the order status and try payment again; no partial benefits were applied.":"This renewal order is cancelled.";
+            TempData["PurchaseMessage"]=result==PurchaseOutcome.Paid?"Order confirmed. Your renewal benefits are ready.":result==PurchaseOutcome.AlreadyPaid?"This renewal is already confirmed. Benefits were applied once.":result==PurchaseOutcome.Retry?"The database is busy. Check the order status and try payment again; no partial benefits were applied.":"This renewal order is cancelled.";
         }
         catch (BusinessException ex) { TempData["PurchaseMessage"]=ex.Message; }
         return RedirectToAction("Details","Orders",new{id});

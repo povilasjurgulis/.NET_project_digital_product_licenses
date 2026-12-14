@@ -1,5 +1,23 @@
 # Projekto būsena
 
+## 2026-12-14 — UX, produktų medija ir ECB valiutų kainodara baigta
+
+Naujausias pavedimas įgyvendintas nuo storage/persistence iki English MVC UI. Downloads terminology ir accessible attempt info; pašalinta academic/demo/simulation UI copy (techninis mokėjimas liko imituotas), kompaktiški responsive filtrai, named searchable product selectors su native fallback, optional software-neutral compatibility, patikrinta individualaus limito apimtis. Cover ir iki10 gallery media su draft/publish/replace/remove/reorder/audit; atskira public media saugykla/controlled endpoints, decoder/container validation, lazy video/ranges ir reduced-motion GIF. Private ZIP nekeičiami.
+
+EUR base + Manual/Automatic/Unavailable target prices produktams, bundles, renewals; vienas CurrencyCatalog Store/cart/checkout/API, persistent Frankfurter v2 ECB rates/status, 7-day max age, scoped immutable quote provenance ir review pasikeitus sumai. Explicit preference / locale suggestion / Automatic reset, pilno cart saugus validated switch; istorinės sumos nekinta. Senos manual kainos išsaugotos, trūkstamos liko unavailable.
+
+Pradžia build0/0,154/154,5004/3934. Pabaiga build0/0, **184/184**, **5470 / 4313** Roslyn used / be brace-only (+466/+379). Runtime **152** =71GET/77POST/1HEAD/3ANY. Du tikri Edge scenarijai 19 patikrų: desktop/tablet390px, keyboard/native fallback, cover/gallery/video playback/seeking/reduced motion, cart/coupon/order totals, ZIP SHA256, history ir renewal currencies. Realus ECB request atskirai sėkmingas; testai fakeHTTP/TimeProvider/temporarySQLite/files. Laikini serveriai sustabdyti. Modelio pokyčių be migracijos nėra.
+
+Development DB serveris sustabdytas; atskirai **verified-20261214T132034783218Z.db** backup exit0, tik po to AddPublicMediaAndExchangePricing. Po migracijos visų **41** senos business lentelės visų senų stulpelių/įrašų hash sutampa; integrity/FK OK. Applied migrations/DB/private ZIP netrinti. Originalus Git švarus HEAD4ee3834; commit/push/merge neatlikti.
+
+Dabartiniai sprendimai D035–D037, eiga `UX_MEDIA_CURRENCY_PROGRESS.md`, pilni failai/patikros/tikslūs browser žingsniai/ribos `FINAL_REPORT.md`, demonstracija `DEMO.md`. AGENTS ir istorinių planų nėra; neatkurti. Ankstesnis FX/cover/simulation draudimas nebetaikomas. Safari/Firefox/fiziniai telefonai, production apkrovos ir ilgas worker laukimas netikrinti; video be transcoding. **Aktyvus darbas baigtas; kitas žingsnis naudotojo peržiūra.**
+
+---
+
+# Ankstesnė vykdymo istorija
+
+# Projekto būsena
+
 ## 2026-12-14 — licencijų valdymo pavedimas užbaigtas
 
 Pradinis Git švarus, HEAD ae2ee11, SDK 10.0.401; iš naujo patikrinta bazė build 0/0, 135/135, **4053 used / 3178 be brace-only**. Įgyvendinta stale review Revision abiem sprendimams, renewal offers / atskiri renewal orders / immutable terms / atominis payment / benefit history / reports, CSV server preview / atomic grant per bendrą servisą, Lifecycle / TimeProvider receipts / worker / reminder supersession. Po pagrindinių funkcijų 149/149 ir 4849 matavimas įjungė sąlyginę API key rotation / overlap / revoke-all / audit apimtį. Viskas realiame English MVC UI; A/B/C, private ZIP, owner, CSRF, coupon / currency / bundles / purchase idempotency išsaugoti.

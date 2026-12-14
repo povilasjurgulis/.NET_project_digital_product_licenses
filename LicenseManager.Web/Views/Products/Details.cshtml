@@ -3,15 +3,16 @@
 @inject LicenseManager.Web.Services.CurrencyCatalog Currencies
 @{ string currency=await Selection.CurrentAsync(); var product=Model.Product; decimal? price=Currencies.Price(product,currency); ViewData["Title"] = product.Name; }
 <a class="back-link" asp-action="Index">← Store</a><h1>@product.Name</h1>
-<div class="row g-4"><div class="col-md-5"><img src="@product.CoverPath" alt="" class="img-fluid rounded" /></div><div class="col-md-7">
+<div class="row g-4"><div class="col-md-5"><img src="@product.CoverPath" data-media-fallback alt="" class="img-fluid rounded product-detail-cover" /></div><div class="col-md-7">
 <p class="help-label">@UiLabels.Category(product.Category) · @UiLabels.Kind(product.Kind)</p><p class="product-description">@product.Description</p>
-@if(price.HasValue){<p class="price">@price.Value.ToString("N2") @currency</p><a asp-controller="Orders" asp-action="Checkout" asp-route-productId="@product.Id" class="btn btn-outline-primary">Buy now</a> } else { <p class="availability-reason">Unavailable in @currency. Choose another store currency.</p>var alternatives=Currencies.Supported.Where(x=>Currencies.Price(product,x).HasValue).ToList();<p class="help-label">@(alternatives.Count>0?$"Available in {string.Join(", ",alternatives)}":"No prices configured yet.")</p> }
-<details class="technical-details"><summary>Compatibility &amp; license</summary><p>After Effects: @product.Compatibility</p><p>Plugins: @(string.IsNullOrEmpty(product.RequiredPlugins) ? "None required" : product.RequiredPlugins)</p>
+@if(price.HasValue){<p class="price">@price.Value.ToString("N2") @currency</p><a asp-controller="Orders" asp-action="Checkout" asp-route-productId="@product.Id" class="btn btn-outline-primary">Buy now</a> } else { <p class="availability-reason">@Currencies.Resolve(product,currency).Reason Choose another store currency.</p>var alternatives=Currencies.Supported.Where(x=>Currencies.Price(product,x).HasValue).ToList();<p class="help-label">@(alternatives.Count>0?$"Available in {string.Join(", ",alternatives)}":"No prices configured yet.")</p> }
+<details class="technical-details"><summary>Compatibility &amp; license</summary>@if(!string.IsNullOrWhiteSpace(product.Compatibility)){<p>Software compatibility: @product.Compatibility</p>}@if(!string.IsNullOrWhiteSpace(product.RequiredPlugins)){<p>Additional requirements: @product.RequiredPlugins</p>}
 <p>@UiLabels.Plan(product.DefaultLicensePlan.Name) · @product.DefaultLicensePlan.DownloadLimit downloads · @(product.DefaultLicensePlan.ValidityDays.HasValue ? $"{product.DefaultLicensePlan.ValidityDays} days from issue" : "No expiry")</p></details>
 <a asp-controller="Releases" asp-action="Index" asp-route-productId="@product.Id">View releases</a>
 </div></div>
 
 @if(price.HasValue){<form asp-controller="Cart" asp-action="Add" method="post"><input type="hidden" name="productId" value="@product.Id" /><button class="btn btn-primary mt-3">Add to cart</button><input type="hidden" name="returnUrl" value="/products/@product.Id" /></form>}
+<partial name="_ProductPreview" model="@(Model.Media??new List<ProductMedia>())" />
 <section class="mt-4" id="reviews"><h2>Verified buyer reviews</h2>
 @if(Model.Reviews.Count>0){<p>@Model.Reviews.Average.ToString("N1") / 5 · @Model.Reviews.Count reviews</p>}else{<p class="help-label">No approved reviews yet.</p>}
 @foreach(var review in Model.Reviews.Items){<article class="surface mb-3"><p><strong>@review.Rating / 5</strong> · Verified buyer · @review.CreatedAtUtc.ToString("dd MMM yyyy") UTC</p><p class="message-text">@review.Text</p></article>}

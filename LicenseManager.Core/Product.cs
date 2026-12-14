@@ -2,13 +2,15 @@ using System;
 
 public class Product
 {
+    public string MediaRevision {get;set;}="initial";
+
     public bool HasEurPrice { get; set; } = true;
     public List<ProductPrice> CurrencyPrices { get; set; } = new();
     public string Description { get; set; } = "";
     public int CategoryId { get; set; } = 1;
     public Category Category { get; private set; } = null!;
     public string Kind { get; set; } = "Presetai";
-    public string Compatibility { get; set; } = "After Effects";
+    public string Compatibility { get; set; } = "";
     public string RequiredPlugins { get; set; } = "";
     public string CoverPath { get; set; } = "/images/product-cover.svg";
     public bool IsArchived { get; set; }

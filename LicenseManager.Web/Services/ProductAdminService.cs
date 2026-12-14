@@ -8,7 +8,7 @@ public class ProductAdminService(AppDbContext db, AuditService audit, CurrencyCa
     public async Task FillChoicesAsync(CreateProductViewModel model)
     {
         foreach(var code in (currencies ?? CurrencyCatalog.Default).Supported.Where(x=>x!="EUR"))
-            if(!model.Prices.Any(x=>x.Currency==code))model.Prices.Add(new(){Currency=code});
+            if(!model.Prices.Any(x=>x.Currency==code))model.Prices.Add(new(){Currency=code,Mode=PriceMode.Unavailable});
         model.Categories = await db.Categories.AsNoTracking().Where(x => !x.IsArchived).OrderBy(x => x.Name).Take(100).ToListAsync();
         model.Plans = await db.LicensePlans.AsNoTracking().Where(x=>!x.IsArchived).OrderBy(x=>x.Name).Take(100).ToListAsync();
     }
@@ -16,7 +16,7 @@ public class ProductAdminService(AppDbContext db, AuditService audit, CurrencyCa
     public async Task<CreateProductViewModel?> GetFormAsync(int id)
     {
         var p = await db.Products.AsNoTracking().Include(x=>x.CurrencyPrices).SingleOrDefaultAsync(x => x.Id == id);
-        return p is null ? null : new() { Name=p.Name, Price=p.HasEurPrice?p.Price:null, Prices=p.CurrencyPrices.Select(x=>new CurrencyPriceInput{Currency=x.Currency,Amount=Money.Euros(x.AmountMinor)}).ToList(), Description=p.Description, CategoryId=p.CategoryId,
+        return p is null ? null : new() { Name=p.Name, Price=p.HasEurPrice?p.Price:null, Prices=p.CurrencyPrices.Select(x=>new CurrencyPriceInput{Currency=x.Currency,Mode=x.Mode,Amount=x.Mode==PriceMode.Manual?Money.Euros(x.AmountMinor):null}).ToList(), Description=p.Description, CategoryId=p.CategoryId,
             Kind=p.Kind, Compatibility=p.Compatibility, RequiredPlugins=p.RequiredPlugins, CoverPath=p.CoverPath, DefaultLicensePlanId=p.DefaultLicensePlanId };
     }
 
@@ -69,7 +69,7 @@ public class ProductAdminService(AppDbContext db, AuditService audit, CurrencyCa
         {
             catalog.Validate(price.Currency);
             if(price.Currency=="EUR")throw new BusinessException("Use the EUR price field for EUR.");
-            if(price.Amount.HasValue)catalog.Minor(price.Amount.Value);
+            catalog.ValidateInput(price);
         }
         if (!await db.Categories.AnyAsync(x => x.Id == m.CategoryId && !x.IsArchived))
             throw new BusinessException("Choose an active category.");
@@ -80,20 +80,11 @@ public class ProductAdminService(AppDbContext db, AuditService audit, CurrencyCa
     private void Apply(Product p, CreateProductViewModel m)
     {
         p.Name=m.Name.Trim(); p.HasEurPrice=m.Price.HasValue; if(m.Price.HasValue)p.Price=m.Price.Value; p.Description=m.Description?.Trim() ?? "";
-        p.CategoryId=m.CategoryId; p.Kind=m.Kind.Trim(); p.Compatibility=m.Compatibility.Trim();
-        p.RequiredPlugins=m.RequiredPlugins?.Trim() ?? ""; p.CoverPath=m.CoverPath;
+        p.CategoryId=m.CategoryId; p.Kind=m.Kind.Trim(); p.Compatibility=m.Compatibility?.Trim() ?? "";
+        p.RequiredPlugins=m.RequiredPlugins?.Trim() ?? "";
         p.DefaultLicensePlanId=m.DefaultLicensePlanId;
-        foreach(var input in m.Prices)
-        {
-            var existing=p.CurrencyPrices.SingleOrDefault(x=>x.Currency==input.Currency);
-            if(input.Amount.HasValue)
-            {
-                if(existing is null){existing=new(){Currency=input.Currency};p.CurrencyPrices.Add(existing);}
-                existing.AmountMinor=(currencies ?? CurrencyCatalog.Default).Minor(input.Amount.Value);
-            }
-            else if(existing is not null){p.CurrencyPrices.Remove(existing);db.Remove(existing);}
-        }
+        (currencies ?? CurrencyCatalog.Default).Apply(p.CurrencyPrices,m.Prices);
     }
 
-    private static string Summary(Product p) => $"Name={p.Name}; EUR={(p.HasEurPrice?p.Price.ToString(CultureInfo.InvariantCulture):"Missing")}; Prices={string.Join(",",p.CurrencyPrices.Select(x=>$"{x.Currency}:{x.AmountMinor}"))}; Category={p.CategoryId}; Plan={p.DefaultLicensePlanId}; Kind={p.Kind}; Compatibility={p.Compatibility}; Plugins={p.RequiredPlugins}; Cover={p.CoverPath}; Archived={p.IsArchived}; Description={p.Description}";
+    private static string Summary(Product p) => $"Name={p.Name}; EUR={(p.HasEurPrice?p.Price.ToString(CultureInfo.InvariantCulture):"Missing")}; Prices={string.Join(",",p.CurrencyPrices.Select(x=>$"{x.Currency}:{x.Mode}:{x.AmountMinor}"))}; Category={p.CategoryId}; Plan={p.DefaultLicensePlanId}; Kind={p.Kind}; Compatibility={p.Compatibility}; Plugins={p.RequiredPlugins}; Cover={p.CoverPath}; Archived={p.IsArchived}; Description={p.Description}";
 }

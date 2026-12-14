@@ -3,7 +3,7 @@ using LicenseManager.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
-public class ProductsController(CatalogService catalog, ReviewService reviews) : Controller
+public class ProductsController(CatalogService catalog, ReviewService reviews,ProductMediaService media) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(CatalogQuery query) =>
@@ -14,6 +14,6 @@ public class ProductsController(CatalogService catalog, ReviewService reviews) :
     {
         if(!ModelState.IsValid)return BadRequest();
         var product = await catalog.GetAsync(id);
-        return product is null ? NotFound() : View(new ProductDetailsViewModel(product, await reviews.PublicAsync(id,User.FindFirstValue(ClaimTypes.NameIdentifier),query)));
+        return product is null ? NotFound() : View(new ProductDetailsViewModel(product, await reviews.PublicAsync(id,User.FindFirstValue(ClaimTypes.NameIdentifier),query),await media.PublicAsync(id)));
     }
 }

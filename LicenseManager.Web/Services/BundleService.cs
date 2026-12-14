@@ -35,7 +35,7 @@ public class BundleService(AppDbContext db,CurrencyCatalog currencies,AuditServi
         form.Products=await new NamedChoicesService(db).ProductsAsync();
         var selected=await db.Products.AsNoTracking().Where(x=>form.ProductIds.Contains(x.Id)).Select(x=>new{x.Id,x.Name}).ToListAsync();
         foreach(var p in selected.Where(x=>!form.Products.Any(y=>y.Value==x.Id.ToString())))form.Products.Add(new(p.Id.ToString(),p.Name));
-        foreach(var currency in currencies.Supported)if(!form.Prices.Any(x=>x.Currency==currency))form.Prices.Add(new(){Currency=currency});
+        foreach(var currency in currencies.Supported)if(!form.Prices.Any(x=>x.Currency==currency))form.Prices.Add(new(){Currency=currency,Mode=form.Revision is null?(currency=="EUR"?PriceMode.Manual:PriceMode.Automatic):PriceMode.Unavailable});
     }
     public async Task<int> SaveAsync(int? id,BundleForm form)
     {
@@ -43,7 +43,7 @@ public class BundleService(AppDbContext db,CurrencyCatalog currencies,AuditServi
         if(form.ProductIds.Length is <2 or >20 || form.ProductIds.Distinct().Count()!=form.ProductIds.Length)throw new BusinessException("Choose 2–20 distinct products.");
         if(form.Prices.Count!=currencies.Supported.Count || form.Prices.Select(x=>x.Currency).Distinct().Count()!=form.Prices.Count || form.Prices.Any(x=>!currencies.Supported.Contains(x.Currency)))throw new BusinessException("Use each supported currency once.");
         if(!form.Prices.Any(x=>x.Amount.HasValue))throw new BusinessException("Configure at least one bundle price.");
-        foreach(var price in form.Prices.Where(x=>x.Amount.HasValue))currencies.Minor(price.Amount!.Value);
+        foreach(var price in form.Prices)currencies.ValidateInput(price);
         await using var tx=await db.Database.BeginTransactionAsync();
         if(await db.Products.CountAsync(x=>form.ProductIds.Contains(x.Id) && !x.IsArchived && !x.Category.IsArchived && !x.DefaultLicensePlan.IsArchived)!=form.ProductIds.Length)throw new BusinessException("Choose available products with active categories and plans.");
         var bundle=id.HasValue?await db.Set<ProductBundle>().Include(x=>x.Components).Include(x=>x.Prices).SingleOrDefaultAsync(x=>x.Id==id)??throw new BusinessException("Bundle not found."):new ProductBundle();
@@ -52,13 +52,9 @@ public class BundleService(AppDbContext db,CurrencyCatalog currencies,AuditServi
         bundle.Name=form.Name.Trim();bundle.Description=form.Description?.Trim()??"";bundle.Revision=Guid.NewGuid().ToString("N");
         foreach(var removed in bundle.Components.Where(x=>!form.ProductIds.Contains(x.ProductId)).ToList()){bundle.Components.Remove(removed);db.Remove(removed);}
         foreach(int product in form.ProductIds.Where(x=>!bundle.Components.Any(c=>c.ProductId==x)))bundle.Components.Add(new(){ProductId=product});
-        foreach(var old in bundle.Prices.ToList()){
-            var price=form.Prices.Single(x=>x.Currency==old.Currency);
-            if(price.Amount.HasValue)old.AmountMinor=currencies.Minor(price.Amount.Value);else{bundle.Prices.Remove(old);db.Remove(old);}
-        }
-        foreach(var price in form.Prices.Where(x=>x.Amount.HasValue && !bundle.Prices.Any(p=>p.Currency==x.Currency)))bundle.Prices.Add(new(){Currency=price.Currency,AmountMinor=currencies.Minor(price.Amount!.Value)});
+        currencies.Apply(bundle.Prices,form.Prices);
         if(!id.HasValue)db.Add(bundle);await db.SaveChangesAsync();
-        audit.Record(id.HasValue?"Bundle.Edited":"Bundle.Created","ProductBundle",bundle.Id.ToString(),form.Reason,before,$"Name={bundle.Name}; Products={string.Join(',',form.ProductIds.Order())}; Prices={string.Join(';',bundle.Prices.Select(x=>$"{x.Currency}:{x.AmountMinor}"))}");
+        audit.Record(id.HasValue?"Bundle.Edited":"Bundle.Created","ProductBundle",bundle.Id.ToString(),form.Reason,before,$"Name={bundle.Name}; Products={string.Join(',',form.ProductIds.Order())}; Prices={string.Join(';',bundle.Prices.Select(x=>$"{x.Currency}:{x.Mode}:{x.AmountMinor}"))}");
         await db.SaveChangesAsync();await tx.CommitAsync();return bundle.Id;
     }
     public async Task ArchiveAsync(int id,string reason,bool archived)
@@ -78,13 +74,14 @@ public class BundleService(AppDbContext db,CurrencyCatalog currencies,AuditServi
     }
     public async Task AddAsync(string client,int id,string currency)
     {
+        await currencies.LoadAsync();
         await using var tx=await db.Database.BeginTransactionAsync();
         if(await db.Set<BundleCartItem>().AnyAsync(x=>x.ClientId==client && x.ProductBundleId==id))return;
         var bundle=await GetAsync(id)??throw new BusinessException("Bundle unavailable.");
-        var state=await db.CartStates.FindAsync(client);currency=currencies.Validate(state?.Currency??currency);
-        if(!bundle.Prices.Any(x=>x.Currency==currency))throw new BusinessException($"{bundle.Name} has no {currency} price. Choose another currency.");
+        var state=await db.CartStates.FindAsync(client);currency=currencies.Validate(await new CartService(db,currencies).CountAsync(client)>0?state?.Currency??currency:currency);
+        if(currencies.Resolve(bundle.Prices,currency).AmountMinor is null)throw new BusinessException($"{bundle.Name} has no {currency} price. Choose another currency.");
         await AssertNoOverlapAsync(db,client,bundle.Components.Select(x=>x.ProductId));
-        if(state is null)db.CartStates.Add(new(){ClientId=client,Currency=currency});
+        if(state is null)db.CartStates.Add(new(){ClientId=client,Currency=currency});else state.Currency=currency;
         db.Add(new BundleCartItem{ClientId=client,ProductBundleId=id});await db.SaveChangesAsync();await tx.CommitAsync();
     }
     public async Task RemoveAsync(string client,int id)
@@ -93,12 +90,13 @@ public class BundleService(AppDbContext db,CurrencyCatalog currencies,AuditServi
         if(!await db.CartItems.AnyAsync(x=>x.ClientId==client) && !await db.Set<BundleCartItem>().AnyAsync(x=>x.ClientId==client))await db.CartStates.Where(x=>x.ClientId==client).ExecuteUpdateAsync(s=>s.SetProperty(x=>x.CouponCode,(string?)null));
         await tx.CommitAsync();
     }
-    public static IEnumerable<PriceLine> Expand(BundleCartItem cart,string currency)
+    public static IEnumerable<PriceLine> Expand(BundleCartItem cart,string currency,ResolvedPrice? resolved=null)
     {
         if(!Available(cart.Bundle))throw new BusinessException($"{cart.Bundle.Name} is unavailable. Remove it from your cart.");
-        long total=cart.Bundle.Prices.SingleOrDefault(x=>x.Currency==currency)?.AmountMinor??throw new BusinessException($"{cart.Bundle.Name} has no {currency} price. Choose another currency or remove it from your cart.");
+        resolved??=CurrencyCatalog.Default.Resolve(cart.Bundle.Prices,currency);
+        long total=resolved.AmountMinor??throw new BusinessException($"{cart.Bundle.Name}: {resolved.Reason} Choose another currency or remove it from your cart.");
         var products=cart.Bundle.Components.OrderBy(x=>x.ProductId).ToList();
         // Equal component allocation; ascending ProductId receives any remainder cents. Exact sum, even for free bundles.
-        for(int i=0;i<products.Count;i++)yield return new(products[i].Product,Money.Euros(total/products.Count+(i<total%products.Count?1:0)),null,new(cart.ProductBundleId,cart.Bundle.Name,total,cart.Id));
+        for(int i=0;i<products.Count;i++)yield return new(products[i].Product,Money.Euros(total/products.Count+(i<total%products.Count?1:0)),null,new(cart.ProductBundleId,cart.Bundle.Name,total,cart.Id),resolved.Provenance);
     }
 }

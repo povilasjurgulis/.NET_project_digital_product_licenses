@@ -48,7 +48,7 @@ public class PurchaseWebTests
         await using var factory = new PurchaseWebFactory(database);
         using var client = await factory.SignedIn("client-a");
         string checkout = await client.GetStringAsync("/Orders/Checkout?productId=1");
-        Assert.Contains("Simulated payment — no real charges.", WebUtility.HtmlDecode(checkout));
+        Assert.Contains("Place order", WebUtility.HtmlDecode(checkout));
         Assert.Contains("/Orders/Create", checkout);
         Assert.Contains("/Orders/Checkout?productId=1", await client.GetStringAsync("/Products"));
         await using (var verify = database.Open()) Assert.Empty(await verify.Orders.ToListAsync());
@@ -163,6 +163,7 @@ public class PurchaseWebTests
                 services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
                 services.AddDbContext<AppDbContext>(options => options.UseSqlite(database.ConnectionString));
                 services.AddDataProtection().UseEphemeralDataProtectionProvider();
+                services.Configure<LicenseManager.Web.Services.PublicMediaOptions>(options=>options.RootPath=database.MediaPath);
                 services.Configure<LicenseManager.Web.Services.FileStorageOptions>(options => options.RootPath = database.StoragePath);
             });
         }

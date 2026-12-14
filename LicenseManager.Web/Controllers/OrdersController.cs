@@ -75,10 +75,10 @@ public class OrdersController(IPurchaseService purchases, UserManager<IdentityUs
         if (outcome == PurchaseOutcome.NotFound) return NotFound();
         TempData["PurchaseMessage"] = outcome switch
         {
-            PurchaseOutcome.Paid => "Payment simulated. Your licenses are ready.",
-            PurchaseOutcome.AlreadyPaid => "This order is already paid. Your licenses are unchanged.",
+            PurchaseOutcome.Paid => "Order confirmed. Your downloads are ready.",
+            PurchaseOutcome.AlreadyPaid => "This order is already confirmed. Your licenses are unchanged.",
             PurchaseOutcome.Cancelled => "Order cancelled.",
-            PurchaseOutcome.AlreadyCancelled => "This order is cancelled and cannot be paid.",
+            PurchaseOutcome.AlreadyCancelled => "This order is cancelled and cannot be confirmed.",
             PurchaseOutcome.InvalidState => "This order is empty or a product is no longer available.",
             PurchaseOutcome.CouponUnavailable => "The coupon is no longer valid for this offer. Cancel this order and review checkout again.",
             PurchaseOutcome.AccountUnavailable => "Your account is unavailable. Contact support.",

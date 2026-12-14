@@ -13,7 +13,7 @@ public class ProductsController(CatalogService catalog, ProductAdminService prod
     [HttpGet("create")]
     public async Task<IActionResult> Create()
     {
-        var form = new CreateProductViewModel();
+        var form = new CreateProductViewModel { Prices=[new(){Currency="USD",Mode=PriceMode.Automatic},new(){Currency="GBP",Mode=PriceMode.Automatic}] };
         await products.FillChoicesAsync(form);
         return View("Form", form);
     }

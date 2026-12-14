@@ -16,11 +16,11 @@ else
 <div class="library-list">
 @foreach (var license in Model.Items)
 {
-<article class="library-card" aria-labelledby="product-@license.LicenseId">
-<img class="library-cover" src="@license.CoverPath" alt="" />
-<div class="library-product"><h2 id="product-@license.LicenseId">@license.ProductName</h2>
+<article class="library-card" aria-labelledby="product-@(license.LicenseId)">
+<img class="library-cover" src="@license.CoverPath" data-media-fallback alt="" />
+<div class="library-product"><h2 id="product-@(license.LicenseId)">@license.ProductName</h2>
 <span class="status-badge @(license.Download.Status == "Active" ? "status-Paid" : "status-Pending")">@license.Download.Status</span>
-<p class="download-count">Remaining downloads: <strong>@license.Download.Remaining</strong> <span class="help-label">· counts transfer starts</span></p>
+<p class="download-count">Remaining downloads: <strong>@license.Download.Remaining</strong> <partial name="_DownloadInfo" /></p>
 @if(license.ExpiryNotice is string notice){<p class="text-warning">@notice</p>}
 @if (license.Download.Reason is string reason) { <p class="availability-reason" role="status">@reason</p> }
 <nav class="secondary-links" aria-label="Links for @license.ProductName">

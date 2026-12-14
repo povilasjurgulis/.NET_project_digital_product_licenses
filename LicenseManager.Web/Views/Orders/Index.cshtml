@@ -1,7 +1,7 @@
 @model OrderListViewModel
 @{ ViewData["Title"] = "Orders"; }
 <h1>Orders</h1>
-<form method="get" asp-action="Index" class="compact-filters"><div><label for="Status">Status</label><select asp-for="Status" class="form-select"><option value="">All orders</option><option value="Pending">Pending payment</option><option value="Paid">Paid</option><option value="Cancelled">Cancelled</option></select></div><button class="btn btn-outline-primary" type="submit">Filter</button></form>
+<form method="get" asp-action="Index" class="compact-filters"><div><label for="Status">Status</label><select asp-for="Status" class="form-select"><option value="">All orders</option><option value="Pending">Unpaid</option><option value="Paid">Confirmed</option><option value="Cancelled">Cancelled</option></select></div><button class="btn btn-outline-primary" type="submit">Filter</button></form>
 @if (Model.Items.Count == 0) { <section class="empty-state"><h2>No orders found</h2><a class="btn btn-primary" asp-controller="Products" asp-action="Index">Browse Store</a></section> }
 else
 {

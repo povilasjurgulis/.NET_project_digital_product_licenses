@@ -25,7 +25,7 @@ public class EndpointInventoryTests
         {
             var roles = action.ControllerTypeInfo.GetCustomAttributes<AuthorizeAttribute>(true)
                 .Concat(action.MethodInfo.GetCustomAttributes<AuthorizeAttribute>(true)).ToList();
-            bool admin = action.RouteValues.TryGetValue("area", out var area) && area == "Admin";
+            bool admin = action.RouteValues.TryGetValue("area", out var area) && area == "Admin" || roles.Any(x=>x.Roles?.Split(',').Contains("Admin")==true);
             if (admin) Assert.Contains(roles, x => x.Roles?.Split(',').Contains("Admin") == true);
             var methods = action.ActionConstraints?.OfType<HttpMethodActionConstraint>().SelectMany(x => x.HttpMethods).ToList() ?? new();
             bool csrf = action.FilterDescriptors.Any(x => x.Filter is AutoValidateAntiforgeryTokenAttribute or ValidateAntiForgeryTokenAttribute);

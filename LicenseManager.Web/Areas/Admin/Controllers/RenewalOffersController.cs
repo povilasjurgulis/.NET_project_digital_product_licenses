@@ -16,7 +16,7 @@ public class RenewalOffersController(RenewalOfferService offers) : AdminControll
         var offer = await offers.GetAsync(id); if (offer is null) return NotFound();
         var form = new RenewalOfferForm { Name=offer.Name, LicensePlanId=offer.LicensePlanId, AdditionalDays=offer.AdditionalDays,
             AdditionalDownloads=offer.AdditionalDownloads, Revision=offer.Revision,
-            Prices=offer.Prices.Select(x=>new CurrencyPriceInput { Currency=x.Currency, Amount=Money.Euros(x.AmountMinor) }).ToList() };
+            Prices=offer.Prices.Select(x=>new CurrencyPriceInput { Currency=x.Currency, Mode=x.Mode,Amount=x.Mode==PriceMode.Manual?Money.Euros(x.AmountMinor):null }).ToList() };
         await offers.FillAsync(form); return View("Form", form);
     }
     [HttpPost("create")]

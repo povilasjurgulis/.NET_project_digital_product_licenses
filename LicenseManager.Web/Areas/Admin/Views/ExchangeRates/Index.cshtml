@@ -1,0 +1,7 @@
+@model ExchangeRateSet
+@{ViewData["Title"]="Exchange rates";var status=ViewData["Status"] as ExchangeRateRefresh;}
+<h1>Exchange rates</h1><section class="surface"><h2>EUR base · ECB</h2>
+@if(Model is null){<p>No validated rates are available. Automatic prices are unavailable.</p>}else{<dl><dt>Effective date (UTC)</dt><dd>@Model.EffectiveDateUtc.ToString("yyyy-MM-dd")</dd><dt>Retrieved (UTC)</dt><dd>@Model.RetrievedAtUtc.ToString("dd MMM yyyy HH:mm")</dd><dt>USD per EUR</dt><dd>@Model.UsdPerEur</dd><dt>GBP per EUR</dt><dd>@Model.GbpPerEur</dd><dt>Source</dt><dd>@Model.Source</dd></dl>}
+<p>Automatic prices require rates within the configured maximum age (7 calendar days by default). Manual prices remain available.</p>
+@if(status is not null){<p>Last attempt: @status.AttemptedAtUtc?.ToString("dd MMM yyyy HH:mm") UTC · @status.Message</p>}
+<form method="post" action="/admin/exchange-rates/refresh">@Html.AntiForgeryToken()<button class="btn btn-primary">Refresh ECB rates</button></form></section>

@@ -1,0 +1,3 @@
+@model IEnumerable<ICurrencyPrice>
+@inject LicenseManager.Web.Services.CurrencyCatalog Currencies
+@foreach(var code in Currencies.Supported){var resolved=Currencies.Resolve(Model,code);<span class="d-block">@code: @(resolved.AmountMinor is long amount?Money.Euros(amount).ToString("N2"):"Unavailable") · @(resolved.Mode==PriceMode.Automatic?"Automatic conversion":resolved.Mode==PriceMode.Manual?"Manual price":"Unavailable")</span>}
