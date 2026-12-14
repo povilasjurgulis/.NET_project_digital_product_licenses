@@ -1,0 +1,7 @@
+@model RenewalOfferList
+@{ViewData["Title"]="Renewal offers";}
+<div class="page-heading"><h1>Renewal offers</h1><a href="/admin/renewal-offers/create" class="btn btn-primary">New offer</a></div>
+<form method="get" class="compact-filters"><input name="q" value="@Model.Query.Q" maxlength="100" aria-label="Search offers" placeholder="Name or plan" class="form-control" /><button class="btn btn-outline-primary">Filter</button></form>
+@if(!Model.Items.Any()){<p>No offers found.</p>}
+@foreach(var offer in Model.Items){<article class="surface mb-3"><h2>@offer.Name <span class="status-badge">@(offer.IsArchived?"Archived":"Active")</span></h2><p>@UiLabels.Plan(offer.Plan.Name) · @offer.AdditionalDays days · @offer.AdditionalDownloads additional transfer starts</p><p>@string.Join(" · ",offer.Prices.Select(x=>$"{Money.Euros(x.AmountMinor):N2} {x.Currency}"))</p><a href="/admin/renewal-offers/@offer.Id/edit">Edit offer</a><form method="post" action="/admin/renewal-offers/@offer.Id/archive">@Html.AntiForgeryToken()<input name="archived" type="hidden" value="@(!offer.IsArchived)" /><label for="reason-@offer.Id">Administrative reason</label><input id="reason-@offer.Id" name="reason" required maxlength="500" class="form-control" /><button class="btn btn-outline-secondary">@(offer.IsArchived?"Activate":"Archive")</button></form></article>}
+@if(Model.Query.Page>1){<a href="?page=@(Model.Query.Page-1)&q=@Uri.EscapeDataString(Model.Query.Q??"")">Previous</a>}@if(Model.HasNext){<a href="?page=@(Model.Query.Page+1)&q=@Uri.EscapeDataString(Model.Query.Q??"")">Next</a>}

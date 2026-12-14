@@ -7,5 +7,6 @@ public class Notification
     public string Body { get; set; } = "";
     public string Url { get; set; } = "";
     public DateTime CreatedAtUtc { get; set; }
+    public DateTime? SupersededAtUtc { get; set; }
     public DateTime? ReadAtUtc { get; set; }
 }

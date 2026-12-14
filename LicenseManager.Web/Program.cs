@@ -71,6 +71,13 @@ builder.Services.AddScoped<IntegrationService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<DemoSeedService>();
 builder.Services.AddScoped<BundleService>();
+builder.Services.AddScoped<RenewalOfferService>();
+builder.Services.AddScoped<RenewalService>();
+builder.Services.AddScoped<GrantImportService>();
+builder.Services.AddScoped<ExpiryReminderService>();
+builder.Services.AddScoped<LicenseLifecycleService>();
+builder.Services.Configure<ReminderOptions>(builder.Configuration.GetSection("Reminders"));
+builder.Services.AddHostedService<ExpiryReminderWorker>();
 builder.Services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, ApiKeyAuthentication>(ApiKeyAuthentication.SchemeName, _ => {});
 builder.Services.AddAuthorization(options => {
     foreach(var scope in ApiKeyService.AllowedScopes)

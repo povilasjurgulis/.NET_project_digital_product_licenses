@@ -66,6 +66,12 @@ namespace LicenseManager.Web.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ReplacesKeyId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("RetiresAtUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("RevokedAtUtc")
                         .HasColumnType("TEXT");
 
@@ -79,6 +85,9 @@ namespace LicenseManager.Web.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ReplacesKeyId")
+                        .IsUnique();
 
                     b.HasIndex("SecretHash")
                         .IsUnique();
@@ -462,6 +471,100 @@ namespace LicenseManager.Web.Migrations
                     b.ToTable("DownloadTickets");
                 });
 
+            modelBuilder.Entity("GrantImportBatch", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AdministratorId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ErrorCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RowCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdministratorId");
+
+                    b.ToTable("GrantImportBatch");
+                });
+
+            modelBuilder.Entity("GrantImportRow", b =>
+                {
+                    b.Property<string>("GrantImportBatchId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ClientId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomerEmail")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("EffectiveLimit")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("EffectiveValidityDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ExistingOwnership")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("LicenseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("LimitOverride")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TermsFingerprint")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ValidityOverride")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("GrantImportBatchId", "RowNumber");
+
+                    b.ToTable("GrantImportRow");
+                });
+
             modelBuilder.Entity("License", b =>
                 {
                     b.Property<int>("LicenseId")
@@ -476,6 +579,12 @@ namespace LicenseManager.Web.Migrations
 
                     b.Property<DateTime?>("ExpiresAtUtc")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("ExpiryVersion")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("legacy");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
@@ -553,6 +662,28 @@ namespace LicenseManager.Web.Migrations
                             Name = "Standartinis",
                             NormalizedName = "STANDARTINIS"
                         });
+                });
+
+            modelBuilder.Entity("LicenseReminder", b =>
+                {
+                    b.Property<int>("LicenseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ExpiryVersion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("LicenseId", "ExpiryVersion", "Kind");
+
+                    b.ToTable("LicenseReminder");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -776,6 +907,9 @@ namespace LicenseManager.Web.Migrations
                     b.Property<DateTime?>("ReadAtUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("SupersededAtUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -866,6 +1000,9 @@ namespace LicenseManager.Web.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("DownloadLimit")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("LicensePlanIdSnapshot")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("OrderId")
@@ -1107,6 +1244,153 @@ namespace LicenseManager.Web.Migrations
                     b.ToTable("ProductReleases");
                 });
 
+            modelBuilder.Entity("ReminderRun", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("GeneratedCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LastCompletedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LastLicenseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LastStartedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ReminderRun");
+                });
+
+            modelBuilder.Entity("RenewalHistory", b =>
+                {
+                    b.Property<int>("OrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AppliedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LicenseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("PreviousExpiryUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PreviousLimit")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("ResultingExpiryUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ResultingLimit")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("OrderId");
+
+                    b.ToTable("RenewalHistory");
+                });
+
+            modelBuilder.Entity("RenewalOffer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AdditionalDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AdditionalDownloads")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LicensePlanId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Revision")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LicensePlanId");
+
+                    b.ToTable("RenewalOffer");
+                });
+
+            modelBuilder.Entity("RenewalPrice", b =>
+                {
+                    b.Property<int>("RenewalOfferId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Currency")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("AmountMinor")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("RenewalOfferId", "Currency");
+
+                    b.ToTable("RenewalPrice", t =>
+                        {
+                            t.HasCheckConstraint("CK_RenewalPrice_Amount", "AmountMinor >= 0 AND length(Currency)=3");
+                        });
+                });
+
+            modelBuilder.Entity("RenewalPurchase", b =>
+                {
+                    b.Property<int>("OrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AdditionalDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AdditionalDownloads")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("AmountMinor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LicenseId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OfferId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("OfferName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OfferRevision")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("OrderId");
+
+                    b.HasIndex("LicenseId");
+
+                    b.ToTable("RenewalPurchase");
+                });
+
             modelBuilder.Entity("Review", b =>
                 {
                     b.Property<int>("Id")
@@ -1277,6 +1561,11 @@ namespace LicenseManager.Web.Migrations
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("ApiKey", null)
+                        .WithMany()
+                        .HasForeignKey("ReplacesKeyId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("BundleCartItem", b =>
@@ -1430,6 +1719,24 @@ namespace LicenseManager.Web.Migrations
                     b.Navigation("ProductRelease");
                 });
 
+            modelBuilder.Entity("GrantImportBatch", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("AdministratorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GrantImportRow", b =>
+                {
+                    b.HasOne("GrantImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("GrantImportBatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("License", b =>
                 {
                     b.HasOne("OrderItem", "OrderItem")
@@ -1445,6 +1752,15 @@ namespace LicenseManager.Web.Migrations
                         .IsRequired();
 
                     b.Navigation("OrderItem");
+                });
+
+            modelBuilder.Entity("LicenseReminder", b =>
+                {
+                    b.HasOne("License", null)
+                        .WithMany()
+                        .HasForeignKey("LicenseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -1574,6 +1890,56 @@ namespace LicenseManager.Web.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("RenewalHistory", b =>
+                {
+                    b.HasOne("RenewalPurchase", "Purchase")
+                        .WithOne()
+                        .HasForeignKey("RenewalHistory", "OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Purchase");
+                });
+
+            modelBuilder.Entity("RenewalOffer", b =>
+                {
+                    b.HasOne("LicensePlan", "Plan")
+                        .WithMany()
+                        .HasForeignKey("LicensePlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("RenewalPrice", b =>
+                {
+                    b.HasOne("RenewalOffer", null)
+                        .WithMany("Prices")
+                        .HasForeignKey("RenewalOfferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RenewalPurchase", b =>
+                {
+                    b.HasOne("License", "License")
+                        .WithMany()
+                        .HasForeignKey("LicenseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Order", "Order")
+                        .WithOne("Renewal")
+                        .HasForeignKey("RenewalPurchase", "OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("License");
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("Review", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
@@ -1625,6 +1991,8 @@ namespace LicenseManager.Web.Migrations
             modelBuilder.Entity("Order", b =>
                 {
                     b.Navigation("Items");
+
+                    b.Navigation("Renewal");
                 });
 
             modelBuilder.Entity("Product", b =>
@@ -1636,6 +2004,11 @@ namespace LicenseManager.Web.Migrations
                 {
                     b.Navigation("Components");
 
+                    b.Navigation("Prices");
+                });
+
+            modelBuilder.Entity("RenewalOffer", b =>
+                {
                     b.Navigation("Prices");
                 });
 #pragma warning restore 612, 618

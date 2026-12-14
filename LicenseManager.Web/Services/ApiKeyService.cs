@@ -16,7 +16,14 @@ public class ApiKeyQuery : LicenseManager.Web.ViewModels.SearchQuery
     [RegularExpression("^(all|active|expired|revoked)$")] public string Status {get;set;}="all";
 }
 public record ApiKeyCreated(ApiKey Metadata, string Secret);
-public class ApiKeyService(AppDbContext db, AccountAccess accounts, TimeProvider clock)
+public class ApiKeyRotationForm
+{
+    [Required, StringLength(80)] public string Name { get; set; } = "";
+    public string[] Scopes { get; set; } = [];
+    [Range(0,60)] public int OverlapMinutes { get; set; }
+}
+public record ApiKeyRotationPage(ApiKey Key, ApiKeyRotationForm Form);
+public class ApiKeyService(AppDbContext db, AccountAccess accounts, TimeProvider clock, AuditService audit)
 {
     public static readonly string[] AllowedScopes = ["licenses:read", "licenses:validate", "orders:read"];
     public static string Hash(string secret) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(secret)));
@@ -40,19 +47,79 @@ public class ApiKeyService(AppDbContext db, AccountAccess accounts, TimeProvider
         if (form.Scopes.Length == 0 || form.Scopes.Any(x => !AllowedScopes.Contains(x))) throw new BusinessException("Select at least one valid permission.");
         if (await db.Set<ApiKey>().CountAsync(x => x.OwnerId == owner && x.RevokedAtUtc == null && x.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime) >= 20)
             throw new BusinessException("Revoke an existing key before creating another (20 active keys maximum).");
-        string secret = "cvk_" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-        var key = new ApiKey { OwnerId=owner, Name=form.Name.Trim(), Prefix=secret[..12], SecretHash=Hash(secret),
-            Scopes=string.Join(' ', form.Scopes.Distinct().Order()), CreatedAtUtc=clock.GetUtcNow().UtcDateTime,
-            ExpiresAtUtc=clock.GetUtcNow().UtcDateTime.AddDays(form.ValidDays) };
-        db.Add(key); await db.SaveChangesAsync();
-        return new(key,secret);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var created = Stage(owner, form.Name, form.Scopes, clock.GetUtcNow().UtcDateTime.AddDays(form.ValidDays));
+        await db.SaveChangesAsync();
+        Lifecycle("Created", created.Metadata, "API key created");
+        await db.SaveChangesAsync(); await tx.CommitAsync(); return created;
     }
-    public async Task<bool> RevokeAsync(string owner,int id)
+    private ApiKeyCreated Stage(string owner, string name, IEnumerable<string> scopes, DateTime expiry)
     {
-        var key=await db.Set<ApiKey>().SingleOrDefaultAsync(x=>x.Id==id && x.OwnerId==owner);
-        if(key is null) return false;
-        key.RevokedAtUtc ??= clock.GetUtcNow().UtcDateTime;
-        await db.SaveChangesAsync(); return true;
+        string secret = "cvk_" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        var key = new ApiKey {
+            OwnerId = owner, Name = name.Trim(), Prefix = secret[..12], SecretHash = Hash(secret),
+            Scopes = string.Join(' ', scopes.Distinct().Order()), CreatedAtUtc = clock.GetUtcNow().UtcDateTime, ExpiresAtUtc = expiry
+        };
+        db.Add(key); return new(key, secret);
+    }
+    private void Lifecycle(string action, ApiKey key, string reason) => audit.Record("ApiKey." + action, "ApiKey", key.Id.ToString(), reason, "",
+        $"Prefix={key.Prefix}; Scopes={key.Scopes}; ExpiresUtc={key.ExpiresAtUtc:O}; Replaces={key.ReplacesKeyId}; RetiresUtc={key.RetiresAtUtc:O}", systemActor: key.OwnerId);
+    public async Task<bool> RevokeAsync(string owner, int id)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var key = await db.Set<ApiKey>().SingleOrDefaultAsync(x => x.Id == id && x.OwnerId == owner);
+        if (key is null) return false;
+        if (key.RevokedAtUtc is null)
+        {
+            key.RevokedAtUtc = clock.GetUtcNow().UtcDateTime;
+            Lifecycle("Revoked", key, "Owner revoked API key");
+            await db.SaveChangesAsync();
+        }
+        await tx.CommitAsync(); return true;
+    }
+    public async Task<ApiKey?> RotationKeyAsync(string owner, int id)
+    {
+        DateTime now = clock.GetUtcNow().UtcDateTime;
+        if (!await accounts.IsActiveAsync(owner)) return null;
+        return await db.Set<ApiKey>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.OwnerId == owner && x.RevokedAtUtc == null && x.ExpiresAtUtc > now && x.RetiresAtUtc == null);
+    }
+    public async Task<ApiKeyCreated> RotateAsync(string owner, int id, ApiKeyRotationForm form)
+    {
+        var errors = new List<ValidationResult>();
+        if (!Validator.TryValidateObject(form, new(form), errors, true)) throw new BusinessException(errors[0].ErrorMessage!);
+        if (form.OverlapMinutes is not (0 or 15 or 60)) throw new BusinessException("Choose immediate replacement, 15 minutes or 60 minutes.");
+        await using var tx = await db.Database.BeginTransactionAsync();
+        db.ChangeTracker.Clear();
+        if (!await accounts.IsActiveAsync(owner)) throw new BusinessException("Your account is unavailable.");
+        var old = await db.Set<ApiKey>().SingleOrDefaultAsync(x => x.Id == id && x.OwnerId == owner) ?? throw new BusinessException("API key unavailable.");
+        DateTime now = clock.GetUtcNow().UtcDateTime;
+        if (old.RevokedAtUtc.HasValue || old.ExpiresAtUtc <= now || old.RetiresAtUtc.HasValue || await db.Set<ApiKey>().AnyAsync(x => x.ReplacesKeyId == id))
+            throw new BusinessException("This key is expired, revoked or already rotated. Open API keys to check the current state.");
+        string[] allowed = old.Scopes.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (form.Scopes.Length == 0 || form.Scopes.Any(x => !allowed.Contains(x))) throw new BusinessException("Keep or reduce the existing permissions. New permissions cannot be added by rotation.");
+        int active = await db.Set<ApiKey>().CountAsync(x => x.OwnerId == owner && x.RevokedAtUtc == null && x.ExpiresAtUtc > now);
+        if (form.OverlapMinutes > 0 && active >= 20) throw new BusinessException("There are already 20 active keys. Choose immediate replacement or revoke another key.");
+        DateTime replacementExpiry = old.ExpiresAtUtc;
+        old.RetiresAtUtc = form.OverlapMinutes == 0 ? now : now.AddMinutes(form.OverlapMinutes) < old.ExpiresAtUtc ? now.AddMinutes(form.OverlapMinutes) : old.ExpiresAtUtc;
+        if (form.OverlapMinutes == 0) old.RevokedAtUtc = now;
+        else old.ExpiresAtUtc = old.RetiresAtUtc.Value;
+        var replacement = Stage(owner, form.Name, form.Scopes, replacementExpiry);
+        replacement.Metadata.ReplacesKeyId = old.Id;
+        await db.SaveChangesAsync();
+        Lifecycle("Rotated", replacement.Metadata, $"Owner rotated API key; overlap={form.OverlapMinutes} minutes");
+        Lifecycle("Retiring", old, "Old key retired through owner rotation");
+        await db.SaveChangesAsync(); await tx.CommitAsync(); return replacement;
+    }
+    public async Task<int> RevokeAllAsync(string owner, bool confirmed)
+    {
+        if (!confirmed) throw new BusinessException("Confirm that all your API keys should be revoked.");
+        await using var tx = await db.Database.BeginTransactionAsync();
+        if (!await accounts.IsActiveAsync(owner)) throw new BusinessException("Your account is unavailable.");
+        DateTime now = clock.GetUtcNow().UtcDateTime;
+        int count = await db.Set<ApiKey>().Where(x => x.OwnerId == owner && x.RevokedAtUtc == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAtUtc, now));
+        audit.Record("ApiKey.RevokedAll", "User", owner, "Owner confirmed revocation of all API keys", "", $"Revoked={count}", systemActor: owner);
+        await db.SaveChangesAsync(); await tx.CommitAsync(); return count;
     }
     public async Task<ApiKey?> AuthenticateAsync(string secret)
     {

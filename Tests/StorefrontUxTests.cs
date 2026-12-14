@@ -93,7 +93,7 @@ public class StorefrontUxTests
         Assert.Equal(0,(await activity.CountsAsync("client-a")).Reviews);Assert.Equal(ReviewStatus.Pending,review.Status);
         Assert.Equal(1,(await activity.CountsAsync("client-b")).Reviews);
         await reviews.EditAsync("client-a",review.Id,new(){Rating=4,Text="Changed review"});Assert.Equal(1,(await activity.CountsAsync("client-a")).Reviews);
-        await reviews.ModerateAsync(review.Id,true,new(){Reason="Approved"});Assert.Equal(0,(await activity.CountsAsync("client-b")).Reviews);
+        await reviews.ModerateAsync(review.Id,true,new(){Revision=review.Revision,Reason="Approved"});Assert.Equal(0,(await activity.CountsAsync("client-b")).Reviews);
     }
 
     [Fact]

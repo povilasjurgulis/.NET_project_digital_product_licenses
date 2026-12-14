@@ -1,5 +1,34 @@
 # Projekto būsena
 
+## 2026-12-14 — licencijų valdymo pavedimas užbaigtas
+
+Pradinis Git švarus, HEAD ae2ee11, SDK 10.0.401; iš naujo patikrinta bazė build 0/0, 135/135, **4053 used / 3178 be brace-only**. Įgyvendinta stale review Revision abiem sprendimams, renewal offers / atskiri renewal orders / immutable terms / atominis payment / benefit history / reports, CSV server preview / atomic grant per bendrą servisą, Lifecycle / TimeProvider receipts / worker / reminder supersession. Po pagrindinių funkcijų 149/149 ir 4849 matavimas įjungė sąlyginę API key rotation / overlap / revoke-all / audit apimtį. Viskas realiame English MVC UI; A/B/C, private ZIP, owner, CSRF, coupon / currency / bundles / purchase idempotency išsaugoti.
+
+**Galutinė patikra:** Web build **0 errors/warnings**, visas Tests **154/154**, 0 skipped (+19); SQLite concurrency / rollback / stale HTTP / CSV multipart / tamper / owner / reminder controlled time / key rotation. Native Edge **LICENSE_LIFECYCLE_BROWSER_OK** du pilni izoliuoti scenarijai, paskutinis su renewal-history filters: `C:\Users\povil\AppData\Local\Temp\CreatorVault-lifecycle-final-5fca00dd6ca3458f8869e5ca3cf26a2f`. Tikras ZIP SHA-256, key/count išsaugojimas, B lieka Pending po stale Approve, Superseded reminders, CSV warnings / results, real API overlap / revoke-all, desktop 1440×1000 / mobile 390×844 / keyboard / no overflow / JS errors. Screenshots peržiūrėti; savo serveriai sustabdyti. Paskutinė archived-plan / unknown-plan taisyklė final SQLite testuose, normali UI eiga nepakeista.
+
+**Matavimas:** nepakeistu Roslyn **5004 kvalifikuojamos (+951)**, **3934 be brace-only (+756)**, 116 įtrauktų Core/Web failų; 466 DTO/form/record code jau sumoje. **Pagal tą pačią metodiką >5000 pasiekta**, ne teiginys apie 5000 be skliaustų. Runtime **141** (+23) = 65 GET / 72 POST / 1 HEAD / 3 Home ANY; ankstesni 92 funkcijų atitikmenys išliko, mapping / additional routes atskirai. Metrics / inventory / FINAL_REPORT / README / DEMO / DECISIONS atnaujinti.
+
+**DB:** serverio nebuvimas patikrintas. Atskirai verified priešmigracinė SQLite backup API kopija `%TEMP%\LicenseManager.Practice-backups\verified-20261214T003748085897Z.db`, exit 0 / integrity / FK / hashes OK. Tik po to EF komanda. 3 naujos AddRenewalsAndReminders / AddGrantImports / AddApiKeyRotation; istorinio plan ID backfill tik naujame stulpelyje pagal vardą. Self-FK sukelia EF SQLite ApiKey table rebuild (kopijuojami duomenys); sandbox EventLog Access denied užbaigtas oficialiu require_escalated pakartojimu. Po visko **visų 33 ankstesnių lentelių seni stulpeliai / eilutės hash ir count sutampa su before kopija**, integrity / FK OK. Pending model changes nėra. Senos taikytos migracijos, DB / ZIP / DP raktai netrinti / neperrašyti. Ankstesnio 12-08 backup incidento istorija lieka, šiame pavedime procedūra sėkminga.
+
+**Ribos:** production / proxy / load / tikros paskyros nebandytos, worker nelauktas dienomis (processing su valdomu laiku), default disabled / Testing disabled, batch 200 round-robin. Senos licencijos su nepatikimai atpažintu istoriniu planu rodo support paaiškinimą, ID nespėjamas. Dabartinės currency precision=2, simulated payment ir transfer starts ribos išlieka. API overlap max60 min. / ankstesnis expiry; CSV 30 min. preview / 1MB /100rows. Siūlomi tikslūs browser žingsniai FINAL_REPORT / DEMO. **Aktyvus darbas baigtas; kitas žingsnis naudotojo peržiūra ir jo commit. Commit/push/merge neatlikti.**
+
+## Ankstesnė vykdymo istorija (ne aktyvūs nurodymai)
+
+
+### 2026-12-14 tarpinė pažanga
+
+Stale moderation patikrinta **16/16** (Review + UX), renewal / grant taisyklių **12/12**, CSV / reminder / inventory **8/8**. Pratęsimo order Origin.Renewal, immutable terms / money / currency, ne naujas License; atominis payment/history/audit/notification, count/key nesikeičia, limit didinamas. CSV serveryje saugoma 30 min. admin-bound typed preview, UTF-8/quoted CSV, visa confirm transakcija per bendrą GrantWithinTransactionAsync. Lifecycle / scoped reminders / išjungtas testų worker, expiry-version dedup / superseded read pranešimai. Dvi naujos migracijos sukurtos, **esamai DB dar netaikytos**, nėra jos pakeitimų. Seno plan ID backfill tik tiksliai atpažįstamu istoriniu plano vardu, ne dabartiniu produkto planu.
+
+Dabar: visas regresijų rinkinys ir naujas HTTP CSV scenarijus; tik po to sąlyginis matavimas / API rotation (tarpinis matavimas 4849, dar ne galutinis). Toliau native browser, serverių patikra → **atskira verified backup komanda** → tik patikrinus rezultatą migration, stulpelių / eilučių kontrolinės sumos; final docs / build/test/metrics.
+
+
+## 2026-12-14 — licencijų valdymo papildymas (aktyvus)
+
+Pradinis Git švarus, HEAD ae2ee11, SDK 10.0.401. Prieš pakeitimus Web build 0/0, **135/135**, Roslyn **4053 used / 3178 be brace-only**. Aktyvus pavedimas: stale review Revision → renewal offers / payment / history / reports → CSV preview / atomic grant → lifecycle / reminders → matavimas ir tik jei dar reikia API key rotation → verified backup / additive migrations → visas testas / browser / dokumentai. Jokių commit/push/merge. Esamos DB / ZIP neliečiamos iki patikrintos priešmigracinės kopijos; backup ir EF atskiros komandos, failure stabdo procesą.
+
+Dabar: stale moderation formose privalomas Revision ir tikrinimas prieš sprendimą, išlaikant DB concurrency token. Regresija tikruose atskiruose HTTP request tiek approve, tiek reject; testai vykdomi. Schema kol kas nekeista.
+
+
 ## C blokas — funkcinė apimtis užbaigta, apimties / backup ribos nurodytos
 
 2026-12-08 (Europe/Vilnius). Pradinis Git švarus, HEAD b9ce6fb, SDK 10.0.401. Naudotojo naujas pavedimas autorizavo C po mažos currency pataisos. **Currency select tik commerce, automatinis CSRF POST pasirinkus USD, Home nėra. English UI išliko.** A/B purchase, Library Download ZIP, upload → draft → publish ir visos ankstesnės apsaugos išsaugotos. Commit / push / merge nedaryti.

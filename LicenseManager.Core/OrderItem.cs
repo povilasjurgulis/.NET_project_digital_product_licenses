@@ -11,6 +11,7 @@ public class OrderItem
     public string PlanName { get; set; } = "Standartinis";
     public int DownloadLimit { get; set; } = 3;
     public int? ValidityDays { get; set; }
+    public int? LicensePlanIdSnapshot { get; set; }
     public int CategoryId { get; set; } = 1;
     public int? CartItemId { get; set; }
     public int? BundleCartItemId {get;set;}
@@ -21,6 +22,7 @@ public class OrderItem
     public void Snapshot(Product product)
     {
         ProductName = product.Name;
+        LicensePlanIdSnapshot = product.DefaultLicensePlanId;
         PlanName = product.DefaultLicensePlan.Name;
         DownloadLimit = product.DefaultLicensePlan.DownloadLimit;
         ValidityDays = product.DefaultLicensePlan.ValidityDays;

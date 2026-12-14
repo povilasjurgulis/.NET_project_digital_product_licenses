@@ -8,6 +8,14 @@ namespace LicenseManager.Tests;
 public class ReportTests
 {
     [Fact]
+    public void Date_filters_reject_hidden_time_components_and_enforce_exclusive_utc_ranges()
+    {
+        Assert.Throws<BusinessException>(()=>UtcDateRange.Validate(new DateTime(2030,1,1,12,0,0),null));
+        Assert.Throws<BusinessException>(()=>UtcDateRange.Validate(new DateTime(2030,1,2),new DateTime(2030,1,1)));
+        Assert.Throws<BusinessException>(()=>UtcDateRange.Validate(new DateTime(2020,1,1),new DateTime(2030,1,1),366));
+        UtcDateRange.Validate(null,null);UtcDateRange.Validate(new DateTime(2030,1,1),new DateTime(2030,1,2),366);
+    }
+    [Fact]
     public async Task Reports_use_integer_currency_groups_date_boundaries_and_exclude_grants_from_sales()
     {
         await using var database=await PurchaseDatabase.CreateAsync();

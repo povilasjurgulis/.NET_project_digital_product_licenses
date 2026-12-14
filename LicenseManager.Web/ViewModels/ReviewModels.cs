@@ -13,6 +13,7 @@ public class ReviewQuery : SearchQuery
 }
 public class ReviewModerationForm
 {
+    [Required, RegularExpression("^[a-f0-9]{32}$")] public string Revision {get;set;}="";
     [Required, StringLength(500)] public string Reason { get; set; } = "";
 }
 public record ReviewList(List<Review> Items, ReviewQuery Query, bool HasNext)

@@ -52,21 +52,41 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
     public async Task FillGrantAsync(GrantLicenseForm form)=>form.Products=await db.Products.AsNoTracking().OrderBy(x=>x.Name).Take(100).ToListAsync();
     public async Task<int> GrantAsync(GrantLicenseForm form)
     {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        int id = await GrantWithinTransactionAsync(form);
+        await tx.CommitAsync(); return id;
+    }
+    public async Task<(Microsoft.AspNetCore.Identity.IdentityUser User, Product Product)> ResolveGrantAsync(string email, int productId)
+    {
+        string normalized = email.Trim().ToUpperInvariant();
+        var user = await db.Users.SingleOrDefaultAsync(x => x.NormalizedEmail == normalized)
+            ?? throw new BusinessException("Customer account not found. Register the account first.");
+        if (!await new AccountAccess(db, clock).IsActiveAsync(user.Id)) throw new BusinessException("The customer account is blocked or unavailable.");
+        var product = await db.Products.Include(x => x.DefaultLicensePlan).Include(x => x.Category)
+            .SingleOrDefaultAsync(x => x.Id == productId) ?? throw new BusinessException("Product not found.");
+        if (product.IsArchived || product.Category.IsArchived || product.DefaultLicensePlan.IsArchived)
+            throw new BusinessException("The product, category or license plan is archived.");
+        return (user, product);
+    }
+    public async Task<int> GrantWithinTransactionAsync(GrantLicenseForm form, int? limit = null, int? validityDays = null)
+    {
+        if (db.Database.CurrentTransaction is null) throw new InvalidOperationException("Grant requires a transaction.");
         ValidateReason(form.Reason);
-        await using var tx=await db.Database.BeginTransactionAsync();
-        string email=form.ClientEmail.Trim().ToUpperInvariant();
-        var user=await db.Users.SingleOrDefaultAsync(x=>x.NormalizedEmail==email) ?? throw new BusinessException("Customer account not found.");
-        var product=await db.Products.Include(x=>x.DefaultLicensePlan).SingleOrDefaultAsync(x=>x.Id==form.ProductId)
-            ?? throw new BusinessException("Product not found.");
-        if(product.DefaultLicensePlan.IsArchived) throw new BusinessException("Select an active plan for this product first.");
-        var order=new Order(user.Id,OrderOrigin.AdminGrant);
-        var item=new OrderItem(product.Id,0m);item.Snapshot(product);order.AddItem(item);order.MarkAsPaid();db.Orders.Add(order);
+        if (limit is < 0 or > 1000000 || validityDays is < 0 or > 3650) throw new BusinessException("Invalid grant overrides.");
+        var resolved = await ResolveGrantAsync(form.ClientEmail, form.ProductId);
+        var product = resolved.Product;
+        var order = new Order(resolved.User.Id, OrderOrigin.AdminGrant);
+        var item = new OrderItem(product.Id, 0m); item.Snapshot(product);
+        if (limit.HasValue) item.DownloadLimit = limit.Value;
+        if (validityDays.HasValue) item.ValidityDays = validityDays == 0 ? null : validityDays;
+        order.AddItem(item); order.MarkAsPaid(); db.Orders.Add(order);
         await db.SaveChangesAsync();
-        var license=new License(item,product.DefaultLicensePlan,clock.GetUtcNow().UtcDateTime);db.Licenses.Add(license);
+        var license = new License(item, clock.GetUtcNow().UtcDateTime); db.Licenses.Add(license);
         await db.SaveChangesAsync();
-        audit.Record("License.Granted","License",license.LicenseId.ToString(),form.Reason,"",$"Order={order.OrderId}; Client={user.Id}; Product={product.Id}; Origin=AdminGrant; Price=0; "+Summary(license));
-        audit.Record("Order.AdminGrant","Order",order.OrderId.ToString(),form.Reason,"",$"Client={user.Id}; Product={product.Id}; Price=0; License={license.LicenseId}");
-        await db.SaveChangesAsync();await tx.CommitAsync();return license.LicenseId;
+        audit.Record("License.Granted", "License", license.LicenseId.ToString(), form.Reason, "",
+            $"Order={order.OrderId}; Client={resolved.User.Id}; Product={product.Id}; Origin=AdminGrant; Price=0; " + Summary(license));
+        audit.Record("Order.AdminGrant", "Order", order.OrderId.ToString(), form.Reason, "", $"Client={resolved.User.Id}; Product={product.Id}; Price=0; License={license.LicenseId}");
+        await db.SaveChangesAsync(); return license.LicenseId;
     }
     private async Task ApplyAsync(License license,string action,LicenseChangeForm form,bool notify=true)
     {
@@ -82,6 +102,7 @@ public class LicenseAdminService(AppDbContext db, AuditService audit, TimeProvid
             case "Expiry":license.ChangeExpiry(form.ExpiresAtUtc.HasValue ? DateTime.SpecifyKind(form.ExpiresAtUtc.Value,DateTimeKind.Utc) : null);break;
             default:throw new BusinessException("Unknown license action.");
         }
+        if (action == "Expiry") await ExpiryReminderService.SupersedeAsync(db, license.LicenseId, license.ExpiryVersion, clock.GetUtcNow().UtcDateTime);
         audit.Record("License."+action,"License",license.LicenseId.ToString(),form.Reason,before,Summary(license));
         if(!notify)return;
         var owner = await db.OrderItems.Where(x=>x.OrderItemId==license.OrderItemId).Select(x=>new {Client=x.Order.ClientId,Product=x.Product.Name}).SingleAsync();

@@ -32,11 +32,12 @@ public class IntegrationService(AppDbContext db, CatalogService catalog, Currenc
     }
     public async Task<object> OrdersAsync(string owner,IntegrationQuery query)
     {
-        var rows=db.Orders.AsNoTracking().Include(x=>x.Items).Where(x=>x.ClientId==owner);
-        if(!string.IsNullOrWhiteSpace(query.Q)) rows=rows.Where(x=>x.Items.Any(i=>i.ProductName.Contains(query.Q)));
+        var rows=db.Orders.AsNoTracking().Include(x=>x.Items).Include(x=>x.Renewal).Where(x=>x.ClientId==owner);
+        if(!string.IsNullOrWhiteSpace(query.Q)) rows=rows.Where(x=>(x.Items.Any(i=>i.ProductName.Contains(query.Q)) || x.Renewal != null && x.Renewal.ProductName.Contains(query.Q)));
         var list=await rows.OrderByDescending(x=>x.OrderId).Skip((query.Page-1)*query.PageSize).Take(query.PageSize+1).ToListAsync();
         return new ApiPage<object>(list.Take(query.PageSize).Select(x=>(object)new {x.OrderId,CreatedAtUtc=DateTime.SpecifyKind(x.OrderCreationDate,DateTimeKind.Utc),
-            Status=x.PaymentStatus.ToString(),Origin=x.Origin.ToString(),Total=new ApiMoney(x.Items.Sum(i=>Money.Cents(i.PriceAtTheTime))-Money.Cents(x.Discount),x.Currency),
+            Status=x.PaymentStatus.ToString(),Origin=x.Origin.ToString(),Total=new ApiMoney((x.Renewal == null ? x.Items.Sum(i=>Money.Cents(i.PriceAtTheTime)) : x.Renewal.AmountMinor)-Money.Cents(x.Discount),x.Currency),
+            Renewal=x.Renewal == null ? null : new { x.Renewal.LicenseId, x.Renewal.OfferName, x.Renewal.AdditionalDays, x.Renewal.AdditionalDownloads },
             Items=x.Items.Select(i=>new{i.ProductId,Name=i.ProductName,Price=new ApiMoney(Money.Cents(i.PriceAtTheTime),x.Currency)})}).ToList(),query.Page,query.PageSize,list.Count>query.PageSize);
     }
     public async Task<bool> ValidateAsync(string owner,string key)

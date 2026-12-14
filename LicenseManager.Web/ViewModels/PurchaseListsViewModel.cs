@@ -11,6 +11,7 @@ public class LicenseListViewModel
 
 public class OrderSummaryViewModel
 {
+    public OrderOrigin Origin { get; init; }
     public int OrderId { get; init; }
     public DateTime CreatedAtUtc { get; init; }
     public OrderPaymentStatus PaymentStatus { get; init; }

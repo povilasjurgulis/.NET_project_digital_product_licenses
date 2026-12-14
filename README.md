@@ -1,5 +1,17 @@
 # CreatorVault
 
+## 2026-12-14 licencijų valdymas
+
+Dabartinis build 0 errors/warnings, testai 154/154; Roslyn: 5004 kvalifikuojamos eilutės / 3934 be brace-only (bazė 4053). Aktualios funkcijos ir tikslūs veiksmai FINAL_REPORT / DEMO. UI English, UTC, graphite/violet. Stale moderation tikrina matytą Revision, ne vien DB concurrency.
+
+- Admin `/admin/renewal-offers`: named plan / benefit / separate currency prices / archive / audit. Customer `/Licenses` → Renew / add downloads, review → unpaid order → simulated pay. `/licenses/{id}/renewals` owner history / filters. Limit didinamas, Count/Key nekeičiami, nėra papildomos licencijos; coupons netaikomi.
+- `/admin/license-imports/sample` ir `/admin/license-imports/upload`: UTF-8 CSV, iki 1 MB / 100 eilučių, peržiūra 30 min. / explicit confirmation / idempotent atomic grants. Formatas ir overrides Upload help / DEMO. No auto accounts / raw-file retention.
+- `/admin/license-lifecycle`: expiry7/30days /expired /exhausted / filters, Run reminder check. Worker default išjungtas. Konfigūravimas per User Secrets/env: `Reminders:Enabled=true`, `Reminders:IntervalMinutes=60` (1..1440). PowerShell env `$env:Reminders__Enabled='true'`, `$env:Reminders__IntervalMinutes='60'` prieš serverį; Testing aplinkoje worker neįjungiamas. Processing tiesiogiai testuojamas TimeProvider, jokių email / external scheduler. Batch 200 / persisted cursor.
+- `/settings/api-keys`: Rotate key, same/reduced scopes, immediate/15/60min, same expiry, one-time secret; Revoke all aiškiai patvirtinamas. Audit tik safe metadata.
+
+Naujos migracijos taikomos pagal žemiau esančią backup procedūrą, **backup ir EF atskiros komandos**, tik po verified exit0. Šio pavedimo before kopija `verified-20261214T003748085897Z.db`, 33 senų lentelių kontrolinės sumos po migration sutampa. Senesnis C incidentas žemiau dokumentuojamas kaip istorija, ne šio pavedimo rezultatas. Istorinės neatpažįstamo plano licencijos nėra spėjimu perjungiamos į naują planą — kontaktuoti support.
+
+
 .NET 10 MVC / Razor, EF Core SQLite ir Identity skaitmeninių produktų parduotuvė. UI anglų kalba, tamsus graphite / violet dizainas. Kainos EUR / USD / GBP įvedamos atskirai, ne konvertuojamos. Mokėjimas imituojamas; kvota skaičiuoja failo perdavimo pradžias, ne patvirtintus pilnus atsisiuntimus.
 
 ## Paleidimas

@@ -1,7 +1,7 @@
 @model List<ApiKey>
 @using LicenseManager.Web.Services
 @{ ViewData["Title"]="API keys"; var form=ViewBag.Form as ApiKeyForm ?? new(); ApiKeyQuery query=ViewBag.Query; int page=query.Page; string filter=$"&q={Uri.EscapeDataString(query.Q??" ")}&status={query.Status}"; }
-<div class="page-heading"><h1>API keys</h1></div>
+<div class="page-heading"><h1>API keys</h1><a href="/settings/api-keys/revoke-all">Revoke all my API keys</a></div>
 <form method="get" class="filter-bar"><label for="keySearch" class="visually-hidden">Search API keys</label><input id="keySearch" name="q" value="@query.Q" maxlength="100" placeholder="Search API keys" class="form-control" /><label for="keyStatus" class="visually-hidden">Key status</label><select id="keyStatus" name="status" class="form-select w-auto">@foreach(var status in new[]{"all","active","expired","revoked"}){<option value="@status" selected="@(query.Status==status)">@System.Globalization.CultureInfo.GetCultureInfo("en-GB").TextInfo.ToTitleCase(status)</option>}</select><button class="btn btn-outline-primary">Filter</button></form>
 <div asp-validation-summary="All" class="text-danger"></div>
 <details class="mb-4"><summary>Create API key</summary>
@@ -16,6 +16,6 @@
 @foreach(var key in Model.Take(20)){
 <article class="panel mb-3"><h2 class="h5">@key.Name</h2><p><code>@key.Prefix…</code> · @(key.RevokedAtUtc.HasValue?"Revoked":key.ExpiresAtUtc<=DateTime.UtcNow?"Expired":"Active")</p>
 <small>Expires @key.ExpiresAtUtc.ToString("dd MMM yyyy HH:mm") UTC · Last used @(key.LastUsedAtUtc?.ToString("dd MMM yyyy HH:mm")??"Never")@(key.LastUsedAtUtc.HasValue?" UTC":"")</small>
-<p>@key.Scopes</p>@if(!key.RevokedAtUtc.HasValue){<form method="post" action="/settings/api-keys/@key.Id/revoke">@Html.AntiForgeryToken()<button class="btn btn-outline-danger">Revoke</button></form>}</article>}
+<p>@key.Scopes</p>@if(key.ReplacesKeyId.HasValue){<p class="help-label">Replacement for key #@key.ReplacesKeyId</p>}@if(key.RetiresAtUtc.HasValue){<p class="help-label">Old key retires @key.RetiresAtUtc.Value.ToString("dd MMM yyyy HH:mm") UTC</p>}else if(key.RevokedAtUtc is null && key.ExpiresAtUtc>DateTime.UtcNow){<a href="/settings/api-keys/@key.Id/rotate">Rotate key</a>}@if(!key.RevokedAtUtc.HasValue){<form method="post" action="/settings/api-keys/@key.Id/revoke">@Html.AntiForgeryToken()<button class="btn btn-outline-danger">Revoke</button></form>}</article>}
 @if(page>1){<a href="?page=@(page-1)@filter">Previous</a>} @if(Model.Count>20){<a href="?page=@(page+1)@filter">Next</a>}
 <details class="mt-3"><summary>Integration help</summary><p>Send your key as an Authorization: Bearer header. Keep it private. Limits: 60 requests per minute per account; public catalog: per network address. License validation checks server permissions and remaining transfer starts. It is not offline DRM.</p><p>GET /api/v1/catalog · GET /api/v1/orders · GET /api/v1/licenses · POST /api/v1/licenses/validate</p></details>

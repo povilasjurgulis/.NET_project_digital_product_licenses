@@ -1,0 +1,12 @@
+@model RenewalOffersPage
+@using LicenseManager.Web.Services
+@{ViewData["Title"]="Renew license";int id=Model.LicenseId;}
+<a href="/Licenses/Details/@id">Back to License details</a><h1>Renew license</h1>
+<p class="help-label">Coupons do not apply. Your license key and used downloads stay unchanged.</p>
+<form method="get" class="compact-filters"><input name="q" value="@Model.Query.Q" maxlength="100" placeholder="Search offers" aria-label="Search offers" class="form-control" /><button class="btn btn-outline-primary">Filter</button></form>
+@if(Model.UnavailableReason is string reason){<p>@reason</p>}
+@if(!Model.Items.Any()){<p>No eligible offers in your current store currency. Choose another currency in the Store or contact support.</p>}
+@foreach(var quote in Model.Items){<article class="surface mb-3"><h2>@quote.Offer.Name</h2><p>@quote.License.OrderItem.ProductName · @quote.Offer.AdditionalDays days · @quote.Offer.AdditionalDownloads additional transfer starts</p><p><strong>@Money.Euros(quote.AmountMinor).ToString("N2") @quote.Currency</strong></p><a class="btn btn-primary" href="/licenses/@id/renew/@quote.Offer.Id">Review renewal</a></article>}
+<a href="/licenses/@id/renewals">Renewal history</a>
+
+@if(Model.Query.Page>1){<a href="?page=@(Model.Query.Page-1)&q=@Uri.EscapeDataString(Model.Query.Q??"")">Previous</a>}@if(Model.HasNext){<a href="?page=@(Model.Query.Page+1)&q=@Uri.EscapeDataString(Model.Query.Q??"")">Next</a>}

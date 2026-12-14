@@ -36,6 +36,7 @@ public class LibraryService(IPurchaseService purchases, AppDbContext db, Release
         foreach (var license in items)
         {
             license.PendingResetId=pending.TryGetValue(license.LicenseId,out int requestId)?requestId:null;
+            license.ExpiryNotice = license.ExpiresAtUtc > now && license.ExpiresAtUtc <= now.AddDays(7) ? $"Expires {license.ExpiresAtUtc:dd MMM yyyy HH:mm} UTC. Review renewal options." : null;
             int? release = latest.TryGetValue(license.ProductId, out int id) ? id : null;
             var failure = DownloadEligibility.Check(license.IsActive, license.ExpiresAtUtc, license.DownloadCount,
                 license.DownloadLimit, OrderPaymentStatus.Paid, license.Origin, now);

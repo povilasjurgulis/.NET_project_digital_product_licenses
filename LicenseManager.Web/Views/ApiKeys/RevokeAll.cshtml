@@ -1,0 +1,2 @@
+@{ViewData["Title"]="Revoke all API keys";}
+<h1>Revoke all API keys</h1><p>All your integrations will lose API access, including keys in an overlap period.</p><form method="post" class="surface"><div asp-validation-summary="All" class="text-danger"></div><label><input name="confirmed" type="checkbox" value="true" required /> I confirm that all my API keys should be revoked.</label><div class="action-row mt-3"><button class="btn btn-danger">Revoke all my API keys</button><a href="/settings/api-keys">Cancel</a></div></form>

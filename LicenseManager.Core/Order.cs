@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-public enum OrderOrigin { Purchase, AdminGrant }
+public enum OrderOrigin { Purchase, AdminGrant, Renewal }
 
 public class Order
 {
@@ -14,6 +14,7 @@ public class Order
     public OrderOrigin Origin { get; private set; }
     public string? CheckoutKey { get; set; }
     public string Currency { get; set; } = "EUR";
+    public RenewalPurchase? Renewal { get; set; }
     public decimal Discount { get; set; }
     public string? CouponCode { get; set; }
     public string? CouponSnapshot { get; set; }
@@ -66,7 +67,7 @@ public class Order
     {
         EnsurePending();
 
-        if (_items.Count == 0)
+        if (_items.Count == 0 && (Origin != OrderOrigin.Renewal || Renewal is null))
         {
             throw new InvalidOperationException(
                 "Tuščio užsakymo negalima pažymėti apmokėtu.");

@@ -37,6 +37,26 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<ApiKey>().HasIndex(x => x.ReplacesKeyId).IsUnique();
+        modelBuilder.Entity<ApiKey>().HasOne<ApiKey>().WithMany().HasForeignKey(x => x.ReplacesKeyId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<GrantImportBatch>().HasKey(x => x.Id);
+        modelBuilder.Entity<GrantImportBatch>().HasOne<IdentityUser>().WithMany().HasForeignKey(x => x.AdministratorId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<GrantImportRow>().HasKey(x => new { x.GrantImportBatchId, x.RowNumber });
+        modelBuilder.Entity<GrantImportRow>().HasOne<GrantImportBatch>().WithMany().HasForeignKey(x => x.GrantImportBatchId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<LicenseReminder>().HasKey(x => new { x.LicenseId, x.ExpiryVersion, x.Kind });
+        modelBuilder.Entity<LicenseReminder>().HasOne<License>().WithMany().HasForeignKey(x => x.LicenseId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ReminderRun>().HasKey(x => x.Id);
+        modelBuilder.Entity<RenewalOffer>().Property(x => x.Revision).IsConcurrencyToken();
+        modelBuilder.Entity<RenewalOffer>().HasOne(x => x.Plan).WithMany().HasForeignKey(x => x.LicensePlanId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RenewalPrice>().HasKey(x => new { x.RenewalOfferId, x.Currency });
+        modelBuilder.Entity<RenewalPrice>().HasOne<RenewalOffer>().WithMany(x => x.Prices).HasForeignKey(x => x.RenewalOfferId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RenewalPrice>().ToTable(t => t.HasCheckConstraint("CK_RenewalPrice_Amount", "AmountMinor >= 0 AND length(Currency)=3"));
+        modelBuilder.Entity<RenewalPurchase>().HasKey(x => x.OrderId);
+        modelBuilder.Entity<RenewalPurchase>().HasOne(x => x.Order).WithOne(x => x.Renewal).HasForeignKey<RenewalPurchase>(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RenewalPurchase>().HasOne(x => x.License).WithMany().HasForeignKey(x => x.LicenseId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RenewalHistory>().HasKey(x => x.OrderId);
+        modelBuilder.Entity<RenewalHistory>().HasOne(x => x.Purchase).WithOne().HasForeignKey<RenewalHistory>(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<License>().Property(x => x.ExpiryVersion).HasDefaultValue("legacy");
         modelBuilder.Entity<DemoSeedRun>().HasKey(x=>x.Id);
         modelBuilder.Entity<ProductBundle>().Property(x=>x.Revision).IsConcurrencyToken();
         modelBuilder.Entity<BundleComponent>().HasKey(x=>new{x.ProductBundleId,x.ProductId});

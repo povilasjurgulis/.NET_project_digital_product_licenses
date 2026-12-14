@@ -177,3 +177,26 @@ SDK Roslyn tools/Measure šalina tik tikras syntax comments, string // lieka kod
 Store / product / bundle / Cart / Checkout turi vieną mažą currency select. JS change automatiškai pateikia tą pačią CSRF POST formą; no-JS Apply currency yra tik noscript. Home / Privacy / Account / Admin / istoriniuose order puslapiuose valdiklio nėra. Serverio atmestas switch grąžina tikrą išlikusią cart valiutą ir konkrečią priežastį, ne USD etiketę ant EUR skaičiaus. USD kainas vis tiek įveda Admin — automatinio FX nėra.
 
 C migracijų vykdyme backup nepavykimo po kurio klaidingai paleista EF komanda incidentas užfiksuotas STATUS / FINAL_REPORT; tai ne leidžiama taisyklės išimtis. Atkūrimas neimituojamas: tik po-migravimo verified kopija ir integrity/FK patikra. Ateityje backup ir migracija — atskiros komandos, nesėkmė turi sustabdyti vykdymą. tools/backup-database.py pats niekada nekviečia EF. Senos migracijos / duomenys / ZIP neperrašomi.
+
+
+## D030. Moderavimo matytos versijos kontraktas
+
+2026-12-14. Revision hidden abiejuose individualaus Admin detail sprendimuose. Serveris tikrina prieš status idempotency / audit. Pasikeitusi versija turi būti iš naujo peržiūrėta; DB token lieka paskutinė apsauga. Seen CustomerActivityVersion nėra moderation Revision pakaitalas. Native ir atskirų HTTP scopes A→B approve/reject regresija.
+
+## D031. Renewal yra atskiras užsakymo tipas, ne antras produkto pirkimas
+
+OrderOrigin pridedamas Renewal=2 nepakeičiant 0/1; snapshot RenewalPurchase 1:1 Order, nėra naujo OrderItem / License. Priimto offer kaina/ISO/nauda užrakinama order creation su signed owner/expiry/fingerprint review; po jo editable offer neperrašo snapshot. SQLite write tx prieš read ir License Revision saugo du teisėtus renewals / quota dalyvius. Payment, history PK OrderId, license, audit / notify kartu; replay nieko neprideda. Cancel / failure be naudos. Suspended / unavailable account atmetami; expired tik kai atkuriama ir data, ir kvota; perpetual reikalauja allowance ir netampa finite. Limit didinamas ne reset, Count/Key nekinta. Coupons netaikomi. Reports / CSV Purchase ir Renewal pagal ISO atskirai, grants ne revenue; API atskiria Origin ir renewal snapshots, verified buyer tebėra tik originalus Paid Purchase.
+
+Plan ID snapshot naujoms eilutėms iš originalaus plano, senoms backfill tik istorinio vardo sutapimu. Unmatched null nespėjamas iš vėliau pakeisto produkto. Klientui tiksli support priežastis. Aktyvus renewal offer gali galioti originaliam archyvuotam planui — plan archive draudžia naujų produkto pirkimų planą, bet savaime neatima istorinių licencijų. Offers active/archive valdoma atskirai.
+
+## D032. CSV server preview ir bendras grant sandoris
+
+1 MB UTF-8 / 100 data rows, TextFieldParser CSV quotes / newlines. customer_email,product_id,download_limit,validity_days; blank=plan, limit 0..1m, days 0 = perpetual arba 1..3650. Invalid rows rodomos, nieko negrantuoja. DB typed preview tik konkrečiam Admin,30 min. signed token, no raw file. Confirm pakeistos customer/product/plan kopijos ar unavailable būsenos nepriima; visa validacija prieš grant, existing ownership explicit allow. GrantWithinTransactionAsync vienas bendras manual/CSV grant taisyklių šaltinis, caller owns tx. Batch idempotency nepriklauso nuo browser mygtuko; receiptLicense IDs ir audits atominiame sandoryje. Naujas upload yra naujas preview, o ne buvusio batch replay.
+
+## D033. Expiry reminders, būsenos ir worker
+
+TimeProvider scoped processing, 7 dienos / 1 diena / expired nesikertantys langai; late run tik dabartinis langas. Persist LicenseId/ExpiryVersion/Kind receipt, notification deduplikacija; SQLite serializuoja nepriklausomus vykdytojus. Superseded = senesnė expiry versija arba senesnis to paties expiry laiko langas; senas pranešimas read+Superseded, ne tyliai ištrinamas. Nauja renewal/Admin expiry versija senus pažymi tame pačiame business tx, naujų teisėtų receipts neslopina. Perpetual / unavailable / suspended skip. Runstate su timestamp/outcome/generated/cursor; batch 200 round-robin neduoda blocked savininkams užlaikyti vėlesnių licencijų. Manual CSRF Admin POST ir configurable PeriodicTimer worker; default disabled, Testing disabled, testuoja tiesiogiai su valdomu laiku. Audit system/manual actor be key. CSV/renewal/Reminder SQL rizikoms SQLite tests, ne in-memory provider.
+
+## D034. Owner key rotation ir galutinis matavimas
+
+Po 149/149 ir 4849 įvykdyta sąlyginė apimtis. Stage generator vienas Create/Rotate, secret once/hash-only, keep/reduce scopes. Old key immediate revoke arba15/60min overlap iki ankstesnio expiry; replacement išlaiko pradinį expiry. Unique ReplacesKeyId+SQLite tx, concurrent/replay nekuria papildomo replacement. Revoke-all explicit checkbox+CSRF+owner/active account, lifecycle audit be secret/hash. API auth policies/rate perowner nepakinta. Metodika tools/Measure nepakeista;5004 kvalifikuojamos,3934 be brace-only;951 / 756 eilučių augimas nuo 4053 / 3178, naudojamos struktūrinės eilutės aiškiai atskirtos. Jokio claim5000 be skliaustų. Naujos schemos tik po verifiedbeforebackup ir po taikymo33 senų lentelių hash patikros.

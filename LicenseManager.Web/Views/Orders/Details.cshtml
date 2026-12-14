@@ -6,14 +6,15 @@
 @if (Model.Origin == OrderOrigin.AdminGrant) { <p class="alert alert-info">Granted by an administrator. No payment required.</p> }
 else { <partial name="_PaymentNotice" /> }
 @if (TempData["PurchaseMessage"] is string message) { <p class="alert alert-info" role="status">@message</p> }
+@if(Model.Renewal is {} renewal){<section class="surface mb-3"><h2>License renewal · @renewal.ProductName</h2><p>@renewal.OfferName · @renewal.AdditionalDays additional days · @renewal.AdditionalDownloads additional transfer starts</p><p>Existing license key and usage are preserved. No new product license is issued.</p><a href="/licenses/@renewal.LicenseId/renewals">Renewal history</a></section>}
 <div class="surface table-responsive"><table class="table"><thead><tr><th>Product</th><th class="text-end">Price (@Model.Currency)</th></tr></thead><tbody>
 @foreach (var item in Model.Items) { <tr><td>@item.ProductName @if(item.BundleName is not null){<small class="d-block">@item.BundleName</small>}</td><td class="text-end">@item.Price.ToString("N2")</td></tr> }
 </tbody><tfoot>@if (Model.Discount > 0) { <tr><th>Discount (@Model.CouponCode)</th><td class="text-end">−@Model.Discount.ToString("N2")</td></tr> }<tr><th>Total</th><td class="text-end"><strong>@Model.Total.ToString("N2") @Model.Currency</strong></td></tr></tfoot></table></div>
 <details class="technical-details"><summary>License terms at checkout</summary>@foreach(var item in Model.Items) { <p>@item.ProductName · @UiLabels.Plan(item.PlanName) · @item.DownloadLimit transfer starts · @(item.ValidityDays.HasValue?$"{item.ValidityDays} days from issue":"No expiry")</p> }</details>
 @if (Model.PaymentStatus == OrderPaymentStatus.Pending)
 {
-<p class="alert alert-info">Unpaid order. Complete the simulated payment to receive your licenses.</p><div class="action-row mt-3">
-<form asp-action="Pay" asp-route-id="@Model.OrderId" method="post"><button type="submit" class="btn btn-primary">Complete simulated payment</button></form>
+<p class="alert alert-info">@(Model.Renewal is null ? "Unpaid order. Complete the simulated payment to receive your licenses." : "Unpaid renewal. Complete the simulated payment to apply benefits.")</p><div class="action-row mt-3">
+<form asp-controller="@(Model.Renewal is null ? "Orders" : "Renewals")" asp-action="Pay" asp-route-id="@Model.OrderId" method="post"><button type="submit" class="btn btn-primary">Complete simulated payment</button></form>
 <form asp-action="Cancel" asp-route-id="@Model.OrderId" method="post" data-confirm="Cancel this unpaid order?"><button type="submit" class="btn btn-outline-danger">Cancel order</button></form>
 </div>
 }

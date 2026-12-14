@@ -1,5 +1,7 @@
 public class ApiKey
 {
+    public int? ReplacesKeyId { get; set; }
+    public DateTime? RetiresAtUtc { get; set; }
     public int Id { get; set; }
     public string OwnerId { get; set; } = "";
     public string Name { get; set; } = "";

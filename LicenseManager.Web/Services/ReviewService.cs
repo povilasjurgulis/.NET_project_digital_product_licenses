@@ -52,6 +52,7 @@ public class ReviewService(AppDbContext db, AuditService audit, TimeProvider clo
         Validate(form);
         await using var tx=await db.Database.BeginTransactionAsync();
         var r=await db.Set<Review>().SingleOrDefaultAsync(x=>x.Id==id && !x.IsDeleted) ?? throw new BusinessException("Review unavailable.");
+        if(r.Revision!=form.Revision)throw new BusinessException("This review has changed. Open it again and review the current text before deciding.");
         var status=approve?ReviewStatus.Approved:ReviewStatus.Rejected;
         if(r.Status==status)return;
         string before=r.Status.ToString();r.Status=status;r.ModerationReason=form.Reason.Trim();r.Revision=Guid.NewGuid().ToString("N");r.UpdatedAtUtc=clock.GetUtcNow().UtcDateTime;

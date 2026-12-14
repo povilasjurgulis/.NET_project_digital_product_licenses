@@ -9,6 +9,7 @@ public class MyLicenseViewModel
     public string CoverPath { get; init; } = "";
     public OrderOrigin Origin { get; init; }
     public DownloadAvailability Download { get; set; } = new(null, 0, "Unavailable", "Download unavailable.");
+    public string? ExpiryNotice { get; set; }
     public int LicenseId { get; init; }
 
     public int OrderId { get; init; }

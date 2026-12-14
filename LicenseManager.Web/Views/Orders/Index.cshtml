@@ -6,7 +6,7 @@
 else
 {
 <div class="surface table-responsive"><table class="table"><thead><tr><th>Order</th><th>Created (UTC)</th><th>Status</th></tr></thead><tbody>
-@foreach (var order in Model.Items) { <tr><td><a asp-action="Details" asp-route-id="@order.OrderId">Order #@order.OrderId</a></td><td>@order.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm")</td><td><partial name="_OrderStatus" model="order.PaymentStatus" /></td></tr> }
+@foreach (var order in Model.Items) { <tr><td><a asp-action="Details" asp-route-id="@order.OrderId">Order #@order.OrderId</a> <small>@order.Origin</small></td><td>@order.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm")</td><td><partial name="_OrderStatus" model="order.PaymentStatus" /></td></tr> }
 </tbody></table></div>
 }
 @if (Model.Page > 1 || Model.HasNext) { <nav class="pagination-bar" aria-label="Order pages">@if (Model.Page > 1) { <a asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page-1)">Previous</a> }<span>Page @Model.Page</span>@if (Model.HasNext) { <a asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page+1)">Next</a> }</nav> }

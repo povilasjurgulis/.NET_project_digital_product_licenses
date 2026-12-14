@@ -10,6 +10,8 @@ Blokas A ir UI atnaujinimas užbaigti bei naudotojo patikrinti. Pagal 2026-12-08
 
 C funkcinė apimtis pagal naujausią pavedimą įgyvendinta: API keys / integracijų API, per-currency reports / CSV, Development demo, sąlyginiai bundles ir matavimo tools. Patikrinta 135/135 + tikslinė 3/3 po teksto pataisos, native Edge; tikras konservatyvus LOC 4053 (5001 nepasiekta). C migravimo backup procedūros incidentas ir po-migravimo kopija aiškiai STATUS / FINAL_REPORT. Išlaikyti English UI, savininką, CSRF, key scopes, currency snapshots, bundle overlap / centus, tiesioginį Library ZIP; nepradėti naujos apimties be pavedimo.
 
+2026-12-14 licencijų valdymo pavedimas užbaigtas: stale moderation Revision; plan-bound renewal offers / atskiri Renewal orders / atominis benefits history; CSV preview / explicit confirmation / bendras grant sandoris; lifecycle / TimeProvider reminders / expiry-version supersession; sąlyginė key rotation / revoke-all. Bazė4053→5004 kvalifikuojamos eilutės, be brace-only 3178 → 3934; build 0/0, 154/154, native Edge,141 runtime įrašas. Backup-before ir33 senų lentelių hash po migracijų sėkmingi; senesnis C incidentas istorinis. Naujausi tikri rezultatai STATUS / FINAL_REPORT. Išlaikyti visus šių funkcijų owner/CSRF/revision/currency/transaction kontraktus, English UI; nepradėti naujos apimties be pavedimo.
+
 ## Architektūra ir apimtis
 
 - Išlaikyk .NET 10, MVC/Razor, EF Core, SQLite ir Identity; saugok dabartinius duomenis ir veikiančias funkcijas. Naujas priklausomybes dėk tik konkrečiam poreikiui, neperkurk į React ar mikroservisus.

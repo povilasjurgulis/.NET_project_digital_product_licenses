@@ -13,13 +13,9 @@ public class ReportQuery
     [DataType(DataType.Date)] public DateTime To {get;set;}=DateTime.UtcNow.Date.AddDays(1);
     [Range(1,int.MaxValue)] public int? ProductId {get;set;}
     [EnumDataType(typeof(OrderPaymentStatus))] public OrderPaymentStatus? Status {get;set;}
-    public void Validate()
-    {
-        if(From.TimeOfDay!=TimeSpan.Zero || To.TimeOfDay!=TimeSpan.Zero || To<=From || (To-From).TotalDays>366)
-            throw new BusinessException("Choose a UTC date range of 1–366 days. The end date is exclusive.");
-    }
+    public void Validate() => UtcDateRange.Validate(From, To, 366);
 }
-public record RevenueRow(string Currency,long Orders,long SubtotalMinor,long DiscountMinor)
+public record RevenueRow(string Currency,long Orders,long SubtotalMinor,long DiscountMinor, string Kind="Purchase")
 {
     public long TotalMinor=>SubtotalMinor-DiscountMinor;
 }
@@ -37,6 +33,8 @@ public class ReportService(AppDbContext db, TimeProvider clock)
         // Money columns are INTEGER minor units in SQLite. No REAL casts or client-side sums of all records.
         const string orderFilter="o.Origin=0 AND o.OrderCreationDate >= $from AND o.OrderCreationDate < $to AND ($status IS NULL OR o.PaymentStatus=$status) AND ($product IS NULL OR EXISTS(SELECT 1 FROM OrderItems fi WHERE fi.OrderId=o.OrderId AND fi.ProductId=$product))";
         var revenue=await ReadRowsAsync($"SELECT o.Currency,COUNT(*),COALESCE(SUM((SELECT SUM(i.PriceAtTheTime) FROM OrderItems i WHERE i.OrderId=o.OrderId)),0),COALESCE(SUM(o.Discount),0) FROM Orders o WHERE {orderFilter} AND o.PaymentStatus=1 GROUP BY o.Currency ORDER BY o.Currency",query,r=>new RevenueRow(r.GetString(0),r.GetInt64(1),r.GetInt64(2),r.GetInt64(3)));
+        var renewalRevenue = await ReadRowsAsync("SELECT o.Currency,COUNT(*),SUM(r.AmountMinor) FROM RenewalPurchase r JOIN Orders o ON o.OrderId=r.OrderId JOIN Licenses l ON l.LicenseId=r.LicenseId WHERE o.Origin=2 AND o.PaymentStatus=1 AND o.OrderCreationDate >= $from AND o.OrderCreationDate < $to AND ($status IS NULL OR o.PaymentStatus=$status) AND ($product IS NULL OR l.ProductId=$product) GROUP BY o.Currency ORDER BY o.Currency", query, r=>new RevenueRow(r.GetString(0),r.GetInt64(1),r.GetInt64(2),0,"Renewal"));
+        revenue.AddRange(renewalRevenue);
         var popular=await ReadRowsAsync($"SELECT i.ProductId,i.ProductName,o.Currency,COUNT(*),SUM(i.PriceAtTheTime) FROM OrderItems i JOIN Orders o ON o.OrderId=i.OrderId WHERE {orderFilter} AND o.PaymentStatus=1 AND ($product IS NULL OR i.ProductId=$product) GROUP BY i.ProductId,i.ProductName,o.Currency ORDER BY COUNT(*) DESC,i.ProductId LIMIT 100",query,r=>new PopularRow(r.GetInt32(0),r.GetString(1),r.GetString(2),r.GetInt64(3),r.GetInt64(4)));
         var orders=await ReadRowsAsync($"SELECT COUNT(*) FROM Orders o WHERE {orderFilter}",query,r=>r.GetInt64(0));
         var licenses=await ReadRowsAsync("SELECT SUM(CASE WHEN l.IsActive=1 AND (l.ExpiresAtUtc IS NULL OR l.ExpiresAtUtc > $now) THEN 1 ELSE 0 END),SUM(CASE WHEN l.IsActive=0 THEN 1 ELSE 0 END),SUM(CASE WHEN l.IsActive=1 AND l.ExpiresAtUtc <= $now THEN 1 ELSE 0 END) FROM Licenses l JOIN OrderItems i ON i.OrderItemId=l.OrderItemId JOIN Orders o ON o.OrderId=i.OrderId WHERE o.PaymentStatus=1 AND o.OrderCreationDate >= $from AND o.OrderCreationDate < $to AND ($status IS NULL OR o.PaymentStatus=$status) AND ($product IS NULL OR i.ProductId=$product)",query,r=>new[]{Number(r,0),Number(r,1),Number(r,2)});
@@ -65,7 +63,7 @@ public class ReportService(AppDbContext db, TimeProvider clock)
     public static byte[] Csv(ReportPage report)
     {
         var csv=new StringBuilder("Section,Currency,ProductId,Label,Count,SubtotalMinor,DiscountMinor,TotalMinor,Precision\r\n");
-        foreach(var row in report.Revenue) Row(csv,"Revenue",row.Currency,"","Simulated paid purchases",row.Orders,row.SubtotalMinor,row.DiscountMinor,row.TotalMinor,2);
+        foreach(var row in report.Revenue) Row(csv,"Revenue",row.Currency,"","Simulated paid "+row.Kind.ToLowerInvariant(),row.Orders,row.SubtotalMinor,row.DiscountMinor,row.TotalMinor,2);
         foreach(var row in report.Popular) Row(csv,"Popular products",row.Currency,row.ProductId,row.ProductName,row.Units,row.GrossMinor,"","",2);
         foreach(var row in report.Denials) Row(csv,"Denials","","",row.Reason,row.Count,"","","","");
         Row(csv,"Metrics","","","Orders",report.Orders,"","","","");

@@ -15,7 +15,8 @@ public class OrderDetailsViewModel
 
     public decimal Discount { get; init; }
     public string? CouponCode { get; init; }
-    public decimal Subtotal => Items.Sum(item => item.Price);
+    public RenewalPurchase? Renewal { get; init; }
+    public decimal Subtotal => Renewal is null ? Items.Sum(item => item.Price) : Money.Euros(Renewal.AmountMinor);
     public decimal Total => Subtotal - Discount;
 }
 

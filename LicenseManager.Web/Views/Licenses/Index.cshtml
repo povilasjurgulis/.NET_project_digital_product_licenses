@@ -21,9 +21,10 @@ else
 <div class="library-product"><h2 id="product-@license.LicenseId">@license.ProductName</h2>
 <span class="status-badge @(license.Download.Status == "Active" ? "status-Paid" : "status-Pending")">@license.Download.Status</span>
 <p class="download-count">Remaining downloads: <strong>@license.Download.Remaining</strong> <span class="help-label">· counts transfer starts</span></p>
+@if(license.ExpiryNotice is string notice){<p class="text-warning">@notice</p>}
 @if (license.Download.Reason is string reason) { <p class="availability-reason" role="status">@reason</p> }
 <nav class="secondary-links" aria-label="Links for @license.ProductName">
-<a asp-action="Details" asp-route-id="@license.LicenseId">License details</a>
+<a asp-action="Details" asp-route-id="@license.LicenseId">License details</a><a href="/licenses/@license.LicenseId/renew">Renew / add downloads</a>
 <a asp-controller="Orders" asp-action="Details" asp-route-id="@license.OrderId">Order details</a>
 <a asp-action="Details" asp-route-id="@license.LicenseId" asp-fragment="versions">View versions</a>
 @if(license.PendingResetId.HasValue){<a asp-controller="Support" asp-action="Details" asp-route-id="@license.PendingResetId">View reset request</a>} else if(license.Download.CanRequestReset) { <a asp-controller="Support" asp-action="New" asp-route-licenseId="@license.LicenseId" asp-route-kind="DownloadReset">Request download reset</a> } else { <a asp-controller="Support" asp-action="New" asp-route-licenseId="@license.LicenseId">Get help</a> }</nav></div>

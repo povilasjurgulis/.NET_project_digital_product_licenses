@@ -8,6 +8,7 @@ public class License
         ExpiresAtUtc = item.ValidityDays.HasValue ? utcNow.AddDays(item.ValidityDays.Value) : null;
     }
     public DateTime? ExpiresAtUtc { get; private set; }
+    public string ExpiryVersion { get; private set; } = Guid.NewGuid().ToString("N");
     public string PlanName { get; private set; } = "Standartinis";
     public string Revision { get; private set; } = Guid.NewGuid().ToString("N");
 
@@ -20,6 +21,7 @@ public class License
 
     public void ChangeExpiry(DateTime? utc)
     {
+        if (ExpiresAtUtc != utc) ExpiryVersion = Guid.NewGuid().ToString("N");
         ExpiresAtUtc = utc;
         Revision = Guid.NewGuid().ToString("N");
     }

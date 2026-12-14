@@ -1,0 +1,7 @@
+@model GrantImportList
+@{ViewData["Title"]="License grant imports";}
+<div class="page-heading"><h1>License grant imports</h1><a href="/admin/license-imports/upload" class="btn btn-primary">Upload CSV</a></div>
+<form method="get" class="compact-filters"><input name="q" value="@Model.Query.Q" maxlength="100" placeholder="Batch or reason" aria-label="Search batches" class="form-control" /><button class="btn btn-outline-primary">Filter</button></form>
+@if(!Model.Items.Any()){<p>No import batches yet.</p>}
+@foreach(var batch in Model.Items){<article class="surface mb-3"><h2><a href="/admin/license-imports/@batch.Id">@batch.Status · @batch.RowCount rows</a></h2><p>@batch.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC · @batch.ErrorCount invalid rows</p><p>@batch.Reason</p></article>}
+@if(Model.Query.Page>1){<a href="?page=@(Model.Query.Page-1)&q=@Uri.EscapeDataString(Model.Query.Q??"")">Previous</a>}@if(Model.HasNext){<a href="?page=@(Model.Query.Page+1)&q=@Uri.EscapeDataString(Model.Query.Q??"")">Next</a>}

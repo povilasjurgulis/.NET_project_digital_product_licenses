@@ -23,4 +23,29 @@ public class ApiKeysController(ApiKeyService keys) : Controller
     }
     [HttpPost("settings/api-keys/{id:int}/revoke")]
     public async Task<IActionResult> Revoke(int id) { if(!await keys.RevokeAsync(Owner,id)) return NotFound(); TempData["Message"]="API key revoked."; return RedirectToAction(nameof(Index)); }
+    [HttpGet("settings/api-keys/{id:int}/rotate")]
+    public async Task<IActionResult> Rotate(int id)
+    {
+        var key = await keys.RotationKeyAsync(Owner,id); if(key is null)return NotFound();
+        return View(new ApiKeyRotationPage(key,new(){Name=key.Name,Scopes=key.Scopes.Split(' ')}));
+    }
+    [HttpPost("settings/api-keys/{id:int}/rotate")]
+    public async Task<IActionResult> Rotate(int id,ApiKeyRotationForm form)
+    {
+        var key=await keys.RotationKeyAsync(Owner,id);if(key is null)return NotFound();
+        if(ModelState.IsValid)
+        {
+            try{return View("Created",await keys.RotateAsync(Owner,id,form));}
+            catch(BusinessException ex){ModelState.AddModelError("",ex.Message);}
+        }
+        return View(new ApiKeyRotationPage(key,form));
+    }
+    [HttpGet("settings/api-keys/revoke-all")]
+    public IActionResult RevokeAll() => View();
+    [HttpPost("settings/api-keys/revoke-all")]
+    public async Task<IActionResult> RevokeAll(bool confirmed)
+    {
+        try{int count=await keys.RevokeAllAsync(Owner,confirmed);TempData["Message"]=$"Revoked {count} API keys.";return RedirectToAction(nameof(Index));}
+        catch(BusinessException ex){ModelState.AddModelError("",ex.Message);return View();}
+    }
 }

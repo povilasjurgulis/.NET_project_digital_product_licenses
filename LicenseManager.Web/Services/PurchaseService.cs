@@ -38,7 +38,11 @@ public class PurchaseService : IPurchaseService
         await using var tx = await _context.Database.BeginTransactionAsync();
         if (!await new AccountAccess(_context, _clock).IsActiveAsync(clientId)) throw new BusinessException("Your account is unavailable.");
         var existing = await _context.Orders.AsNoTracking().SingleOrDefaultAsync(x => x.ClientId == clientId && x.CheckoutKey == key);
-        if (existing is not null) return existing.OrderId;
+        if (existing is not null)
+        {
+            if (existing.Origin != OrderOrigin.Purchase) throw new BusinessException("This checkout identifier belongs to another order type. Review checkout again.");
+            return existing.OrderId;
+        }
         PriceQuote quote;
         try { quote = await new PricingService(_context, _clock, _currencies).QuoteAsync(clientId, productId, productId.HasValue ? currency : null); }
         catch (BusinessException) when (productId.HasValue && expectedFingerprint is null) { return null; }
@@ -60,7 +64,7 @@ public class PurchaseService : IPurchaseService
         CheckClientId(clientId);
 
         Order? order = await _context.Orders
-            .AsNoTracking()
+            .AsNoTracking().Include(x => x.Renewal)
             .Include(order => order.Items)
                 .ThenInclude(item => item.Product)
             .SingleOrDefaultAsync(order =>
@@ -83,7 +87,7 @@ public class PurchaseService : IPurchaseService
 
         return new OrderDetailsViewModel
         {
-            OrderId = order.OrderId,
+            Renewal = order.Renewal, OrderId = order.OrderId,
             CreatedAtUtc = order.OrderCreationDate,
             Origin = order.Origin,
             PaymentStatus = order.PaymentStatus,
@@ -119,6 +123,7 @@ public class PurchaseService : IPurchaseService
             if (order is null) return PurchaseOutcome.NotFound;
             if (order.PaymentStatus == OrderPaymentStatus.Paid) return PurchaseOutcome.AlreadyPaid;
             if (order.PaymentStatus == OrderPaymentStatus.Cancelled) return PurchaseOutcome.AlreadyCancelled;
+            if (pay && order.Origin == OrderOrigin.Renewal) return PurchaseOutcome.InvalidState;
             if (pay)
             {
                 if (order.Items.Count == 0 || order.Items.Any(x => x.Product.IsArchived || x.Product.Category.IsArchived || x.Product.DefaultLicensePlan.IsArchived))
@@ -188,7 +193,7 @@ public class PurchaseService : IPurchaseService
             .Select(order => new OrderSummaryViewModel
             {
                 OrderId = order.OrderId, CreatedAtUtc = order.OrderCreationDate,
-                PaymentStatus = order.PaymentStatus
+                PaymentStatus = order.PaymentStatus, Origin = order.Origin
             }).ToListAsync();
         return new OrderListViewModel
         {

@@ -1,5 +1,20 @@
 # Atkuriama CreatorVault demonstracija
 
+## Licencijų valdymo demonstracija (2026-12-14)
+
+Naudokite žemiau aprašytą naują TEMP demo arba savo testines paskyras, UI English. Seed v1 nekoreguoja jau sukurtų įrašų ir automatiškai neprideda renewal offers; juos aiškiai sukuria Admin.
+
+1. `http://localhost:5232/admin/renewal-offers/create`: Name, demo planas,30 dienų / +2 perdavimo pradžios, 10.01 EUR / 12.03 USD, reason, Save. Originalus planas gali būti archived for new purchases — offer valdomas atskirai.
+2. Alex `/Licenses` pasirinkite savo licenciją → Renew / add downloads → review esamą/naują expiry / limit / usedcount / currency. Create unpaid renewal order, tada Complete simulated payment. Key nepasikeičia, nėra dar vienos license; `/licenses/{id}/renewals` įrašas sufilters. Pirmam exhausted demo license po mokėjimo ZIP vėl leidžiamas. Nepainiokite renewal su reset: renewal prideda limitą už atskirą order, reset atstato count per support.
+3. Admin `/admin/license-imports/sample` sample, pakeiskite email į `demo-alex@creatorvault.example.test`, Product ID paimkite iš `/admin/products` (naujame seed DB ID gali nebūti1). Blank overrides=planas, validity_days 0 = No expiry. Upload → preview vardai / errors / ownership. Jei sąmoningai dar viena licencija, allowExisting; Confirm all grants. Batch history/details nėra sales.
+4. `/admin/license-lifecycle` filtras ir Run reminder check. Demonstracijai Admin licencijos expiryUTC nustatykite į5 dienas; kliento Notifications naujas reminder. Renewal arba Admin expiry į tolimesnę datą seną pažymi Superseded/read. Worker nebūtina įjungti demo; algoritmas riboms testuojamas TimeProvider.
+5. Dvi sesijos: Admin atidaro `/admin/reviews/{id}` tekstąA, Alex `/products/{id}` redaguoja įB, Admin senasApprove → clearstale warning ir Pending. Tik reopenB / naujasRevision leidžiaApprove/Reject.
+6. APIkeys Create, Rotate, 15 min. sumažinant scopes, secret parodytas vieną kartą; abu headerkeys per overlap, po jo senas raktas nebegalioja. Revoke all checkbox atšaukia abu. Keys neįrašyti į demo failus ar logus.
+7. Reports rodo Purchase / Renewal ISO grupes, grant neprideda pajamų. Parodykite154/154 ir Roslyn5004 kvalifikuojamos eilutės /3934 be brace-only; Tai +951 pagal pradinę 4053 eilučių metodiką, ne5000 algoritmų. Mobile, 390 px / Tab / Enter / ArrowDown.
+
+Native Edge scenarijai atlikti suTEMP irfakeusers, ne su jūsų tikrais duomenimis; detalės FINAL_REPORT.
+
+
 UI visur English. Žemiau lietuviški paaiškinimai nėra UI lokalizacijos reikalavimas. Demo naudoja mažus vietoje sukurtus tekstinius ZIP, ne komercinius failus.
 
 ## Izoliuotas paruošimas (PowerShell, repo šaknis)
